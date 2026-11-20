@@ -3,7 +3,7 @@
  * Plugin Name: WSS Woo Catalog Loader
  * Plugin URI: https://github.com/tuluzov-star/wss-free-plugins/tree/main/plugins/wss-woo-catalog-loader
  * Description: Infinite scroll, Load More and AJAX pagination for classic WooCommerce product archives without a jQuery dependency.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Alex Tuluzov / WSS
  * Author URI: https://website-support.ru/
  * License: GPL-2.0-or-later
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'WSS_WCL_VERSION', '1.1.0' );
+define( 'WSS_WCL_VERSION', '1.1.1' );
 define( 'WSS_WCL_FILE', __FILE__ );
 define( 'WSS_WCL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSS_WCL_URL', plugin_dir_url( __FILE__ ) );

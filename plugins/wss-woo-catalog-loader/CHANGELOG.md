@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Append each identifiable product once during infinite scroll and Load More.
+- Revalidate stale cached pages, reject circular next links, and initialize each grid once.
+
 ## 1.1.0
 
 - Prepared the plugin for public distribution under GPL-2.0-or-later.

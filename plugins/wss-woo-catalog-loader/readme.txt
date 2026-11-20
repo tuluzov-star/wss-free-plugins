@@ -4,7 +4,7 @@ Tags: woocommerce, infinite scroll, load more, ajax pagination, products
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,9 @@ Yes, for classic WooCommerce archives. Product container, product item, paginati
 Version 1.1 does not modify Product Collection Blocks. WooCommerce's native block pagination remains active. A dedicated block adapter is planned separately so block interactivity is not emulated unreliably.
 
 == Changelog ==
+
+= 1.1.1 =
+* Prevent duplicate products on append and refresh stale pagination responses.
 
 = 1.1.0 =
 * Prepared the plugin for public distribution under GPL-2.0-or-later.

@@ -26,7 +26,8 @@
   // Product Collection Block archive), leave WooCommerce's native behavior
   // untouched instead of partially modifying the page.
   const products = one(cfg.productsSelector);
-  if (!products) return;
+  if (!products || products.dataset.wssWclReady) return;
+  products.dataset.wssWclReady = '1';
 
   const pagination = one(cfg.paginationSelector);
   const getResultCounts = (root = document) => all(cfg.resultCountSelector, root);
@@ -78,11 +79,21 @@
     document.dispatchEvent(new CustomEvent(`wss:catalog:${name}`, { detail }));
   };
 
-  const getNext = (root = document) => one(cfg.nextSelector, root)?.href || null;
+  function pageUrl(href, base) {
+    const url = new URL(href, base);
+    url.hash = '';
+    return url.href;
+  }
+
+  const getNext = (root = document, base = originalUrl) => {
+    const href = one(cfg.nextSelector, root)?.getAttribute('href');
+    return href ? pageUrl(href, base) : null;
+  };
+  const loadedPages = new Set([pageUrl(originalUrl, originalUrl)]);
   let nextUrl = getNext();
 
   function cacheKey(url) {
-    return `wss-wcl:${url}`;
+    return `wss-wcl:1.1.1:${url}`;
   }
 
   function cacheGet(url) {
@@ -173,48 +184,80 @@
     return new DOMParser().parseFromString(html, 'text/html');
   }
 
-  function appendPage(doc, url) {
+  function productKey(card, base) {
+    const postClass = Array.from(card.classList).find(name => /^post-\d+$/.test(name));
+    if (postClass) return postClass;
+    const id = card.dataset.productId || card.getAttribute('data-product_id')
+      || one('[data-product_id]', card)?.getAttribute('data-product_id');
+    if (id && /^[1-9]\d*$/.test(id)) return 'post-' + id;
+    const href = one('a.woocommerce-LoopProduct-link, a.woocommerce-loop-product__link', card)?.getAttribute('href');
+    return href ? pageUrl(href, base) : null;
+  }
+
+  function readPage(html, url) {
+    const doc = parse(html);
     const source = one(cfg.productsSelector, doc);
-    if (!source) throw new Error('Products container not found');
+    const cards = all(cfg.productSelector, source);
+    if (!cards.length) throw new Error('No products found');
+    return { cards, next: getNext(doc, url) };
+  }
 
-    const sourceItems = all(cfg.productSelector, source);
-    if (!sourceItems.length) throw new Error('No products found');
+  function newCards(cards, url) {
+    // Read the live grid at commit time: another integration may have added cards.
+    const seen = new Set(all(cfg.productSelector, products).map(card => productKey(card, originalUrl)));
+    return cards.filter(card => {
+      const key = productKey(card, url);
+      if (!key) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
 
-    // Never add service markers to the product grid: grid/flex layouts and
-    // :nth-child rules may treat them as product cards and distort the row.
-    const importedItems = sourceItems.map((node) => document.importNode(node, true));
-    products.append(...importedItems);
-
-    nextUrl = getNext(doc);
-    dispatch('loaded', { url, items: importedItems, nextUrl, replace: false });
+  async function fetchPage(url, signal) {
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      signal,
+      cache: 'no-cache',
+      headers: { 'X-WSS-Catalog-Loader': '1' },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
   }
 
   async function load(url, automatic = false) {
     if (!url || loading) return;
 
-    dispatch('before-load', { url });
     setBusy(true, cfg.loadingText);
+    dispatch('before-load', { url });
     hideButton();
 
     controller?.abort();
     controller = new AbortController();
+    const { signal } = controller;
 
     try {
       let html = cacheGet(url);
 
-      if (!html) {
-        const response = await fetch(url, {
-          credentials: 'same-origin',
-          signal: controller.signal,
-          headers: { 'X-WSS-Catalog-Loader': '1' },
-        });
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        html = await response.text();
-        cacheSet(url, html);
+      let page = null;
+      if (html) {
+        try { page = readPage(html, url); }
+        catch { /* A cached error page must not prevent a fresh request. */ }
       }
-
-      appendPage(parse(html), url);
+      if (!page || !newCards(page.cards, url).length || page.next === url || loadedPages.has(page.next)) {
+        html = await fetchPage(url, signal);
+        if (signal.aborted) return;
+        page = readPage(html, url);
+      }
+      // A stale response pointing back to itself is retryable. Never cache it
+      // or advance the cursor before validating the successor.
+      if (page.next === url || loadedPages.has(page.next)) throw new Error('Circular pagination link');
+      const items = newCards(page.cards, url).map(card => document.importNode(card, true));
+      products.append(...items);
+      loadedPages.add(url);
+      nextUrl = page.next;
+      cacheSet(url, html);
+      dispatch('loaded', { url, items, nextUrl, replace: false });
       if (automatic) autoLoaded++;
 
       setBusy(false, '');
@@ -281,7 +324,9 @@
         });
       }
 
-      nextUrl = getNext(doc);
+      loadedPages.clear();
+      loadedPages.add(pageUrl(url, originalUrl));
+      nextUrl = getNext(doc, url);
       autoLoaded = 0;
 
       if (cfg.history) {
