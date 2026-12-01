@@ -53,6 +53,16 @@
       "package_dir": "wss-woocommerce-bookings",
       "type": "free",
       "compression": "store"
+    },
+    "wss_woo_catalog_loader_free": {
+      "name": "WSS Woo Catalog Loader",
+      "version": "1.1.1",
+      "source_path": "plugins/wss-woo-catalog-loader",
+      "zip_path": "releases/wss-woo-catalog-loader/free/wss-woo-catalog-loader-1.1.1.zip",
+      "homepage": "https://website-support.ru/plugins/wss-woo-catalog-loader/",
+      "package_dir": "wss-woo-catalog-loader",
+      "type": "free",
+      "compression": "store"
     }
   },
   "branch": "main"

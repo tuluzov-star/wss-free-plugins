@@ -3,9 +3,10 @@
  * Plugin Name: WSS Woo Catalog Loader
  * Plugin URI: https://github.com/tuluzov-star/wss-free-plugins/tree/main/plugins/wss-woo-catalog-loader
  * Description: Infinite scroll, Load More and AJAX pagination for classic WooCommerce product archives without a jQuery dependency.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Alex Tuluzov / WSS
  * Author URI: https://website-support.ru/
+ * Update URI: https://website-support.ru/plugins/wss-woo-catalog-loader/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Requires at least: 6.5
@@ -21,13 +22,17 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'WSS_WCL_VERSION', '1.1.0' );
+define( 'WSS_WCL_VERSION', '1.1.1' );
 define( 'WSS_WCL_FILE', __FILE__ );
 define( 'WSS_WCL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSS_WCL_URL', plugin_dir_url( __FILE__ ) );
 
 require_once WSS_WCL_DIR . 'includes/class-wss-wcl-settings.php';
 require_once WSS_WCL_DIR . 'includes/class-wss-wcl-plugin.php';
+require_once WSS_WCL_DIR . 'includes/class-wss-wcl-updater.php';
+WSS_WCL_Updater::register();
+require_once WSS_WCL_DIR . 'includes/class-wss-update-state-sanitizer.php';
+WSS_Update_State_Sanitizer_20260915::register( WSS_WCL_FILE );
 
 add_action(
     'init',

@@ -22,6 +22,10 @@ Version 1.1 targets classic WooCommerce product archive markup (`.products`, `.p
 
 Tested with the production implementation that the plugin was originally built for, and packaged for WordPress 6.5+ / PHP 7.4+ / WooCommerce 8.0+.
 
+## Updates
+
+Version 1.1.1 adds WordPress-native WSS update discovery. Install 1.1.1 manually over 1.1.0 (same plugin directory); do not uninstall the older version. The updater reads the public WSS GitHub manifest directly and compares the installed version locally. It rejects unexpected products, versions and package paths. No license, registration, site URL or Website Support update gateway is required. Discovery depends on GitHub availability and normal WordPress update checks.
+
 ## Installation
 
 1. Download `wss-woo-catalog-loader.zip`.

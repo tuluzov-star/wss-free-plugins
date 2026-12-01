@@ -21,7 +21,7 @@ This repository contains public Free/Lite source code only. Commercial Pro editi
 
 ## See the plugins in action
 
-The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) presents five focused examples. The demos use fictional/sample data and are not a live customer store.
+The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) presents six focused examples. The demos use fictional/sample data and are not a live customer store.
 
 | Demo | What to explore | Mode |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.
 | [Bookings Schedule](https://demo.tuluzov.com/schedule/) | Availability overview and links to bookable products | Interactive schedule |
 | [Order Status Colors](https://demo.tuluzov.com/order-status-colors/) | Status highlighting in a fictional order queue | Safe admin-style preview |
 | [Yandex Calendar Sync](https://demo.tuluzov.com/calendar-sync/) | One-way WooCommerce Bookings → Yandex Calendar workflow | Read-only integration walkthrough |
+| [Catalog Loader](https://demo.tuluzov.com/catalog-loader/) | Infinite scroll, Load More and AJAX pagination | Interactive WooCommerce catalog |
 
 **Compatibility note:** Yandex Calendar Sync integrates with the *official WooCommerce Bookings extension*. The interactive tour booking demo uses the separate *WSS WooCommerce Bookings* plugin. Tour bookings on the demo site should not be interpreted as live Yandex Calendar synchronization.
 

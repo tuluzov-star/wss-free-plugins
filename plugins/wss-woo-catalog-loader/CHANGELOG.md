@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Add a native WordPress updater using the public WSS GitHub manifest, with strict product, version and package validation and no licensing dependency.
+- Correct Russian PO metadata and regenerate MO/Jed catalogs.
+- Preserve the original plugin directory and runtime behavior; 1.1.0 requires one manual update.
+
 ## 1.1.0
 
 - Prepared the plugin for public distribution under GPL-2.0-or-later.
