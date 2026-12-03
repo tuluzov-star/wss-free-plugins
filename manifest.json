@@ -6,9 +6,9 @@
   "plugins": {
     "ydzs_free": {
       "name": "Delivery Zones on Map for WooCommerce",
-      "version": "1.4.32",
+      "version": "1.4.38",
       "source_path": "plugins/delivery-zones-free",
-      "zip_path": "releases/delivery-zones/free/yd-zones-shipping-free-1.4.32.zip",
+      "zip_path": "releases/delivery-zones/free/yd-zones-shipping-free-1.4.38.zip",
       "homepage": "https://website-support.ru/plugins/delivery-zones-for-woocommerce/",
       "package_dir": "yd-zones-shipping",
       "type": "free",
@@ -46,9 +46,9 @@
     },
     "wss_woocommerce_bookings_free": {
       "name": "WSS WooCommerce Bookings",
-      "version": "0.5.7",
+      "version": "0.5.12",
       "source_path": "plugins/wss-woocommerce-bookings",
-      "zip_path": "releases/wss-woocommerce-bookings/free/wss-woocommerce-bookings-0.5.7-free.zip",
+      "zip_path": "releases/wss-woocommerce-bookings/free/wss-woocommerce-bookings-0.5.12-free.zip",
       "homepage": "https://website-support.ru/plugins/wss-woocommerce-bookings/",
       "package_dir": "wss-woocommerce-bookings",
       "type": "free",

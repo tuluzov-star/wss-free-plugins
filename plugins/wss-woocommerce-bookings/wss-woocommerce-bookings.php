@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WSS WooCommerce Bookings
  * Description: Lightweight booking slots manager for WooCommerce products: schedule slots, frontend calendar, capacity checks and order item metadata. Pro add-on unlocks migrations, blocks, booking calendar, ticket types and exports.
- * Version: 0.5.7
+ * Version: 0.5.12
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/wss-woocommerce-bookings/
@@ -27,6 +27,8 @@ add_action( 'before_woocommerce_init', static function (): void {
     }
 } );
 
+require_once __DIR__ . '/includes/ticket-cart-price.php';
+require_once __DIR__ . '/includes/english-slot-dates.php';
 require_once __DIR__ . '/includes/wss-i18n.php';
 WSS_Plugin_I18n_202609::register(__FILE__, 'wss-wc-bookings');
 require_once __DIR__ . '/includes/class-wss-update-cache-control.php';
@@ -36,7 +38,7 @@ require_once __DIR__ . '/includes/class-wss-wc-bookings-free-updater.php';
 WSS_Update_Cache_Control_20260915::register( 'wss_wc_bookings_free_update_info' );
 
 final class WSS_WooCommerce_Bookings {
-    const VERSION = '0.5.7';
+    const VERSION = '0.5.12';
     const PRODUCT_META_ENABLED = '_wss_booking_enabled';
     const PRODUCT_META_DISABLE_AUTO_ALL_DAY = '_wss_booking_disable_auto_all_day';
     const ORDER_META_RESERVED = '_wss_booking_reserved';
@@ -57,6 +59,7 @@ final class WSS_WooCommerce_Bookings {
 
     private static $instance = null;
     private $frontend_selector_rendered = [];
+    private $splitting_ticket_cart_item = false;
 
     public static function instance(): self {
         if (self::$instance === null) {
@@ -97,6 +100,9 @@ final class WSS_WooCommerce_Bookings {
             add_filter('woocommerce_is_purchasable', [$this, 'booking_product_is_purchasable'], 20, 2);
             add_filter('woocommerce_product_get_price', [$this, 'fallback_booking_price'], 20, 2);
             add_filter('woocommerce_product_get_regular_price', [$this, 'fallback_booking_price'], 20, 2);
+            add_filter('woocommerce_loop_add_to_cart_link', [$this, 'booking_loop_add_to_cart_link'], 20, 3);
+            add_filter('woocommerce_product_single_add_to_cart_text', [$this, 'booking_single_add_to_cart_text'], 20, 2);
+            add_filter('woocommerce_get_price_html', [$this, 'booking_product_price_html'], 20, 2);
             add_action('woocommerce_product_options_general_product_data', [$this, 'product_options']);
             add_action('woocommerce_admin_process_product_object', [$this, 'save_product_options']);
             add_action('woocommerce_before_add_to_cart_button', [$this, 'render_frontend_slot_selector']);
@@ -104,10 +110,12 @@ final class WSS_WooCommerce_Bookings {
             add_shortcode('wss_booking_form', [$this, 'booking_form_shortcode']);
             add_filter('woocommerce_add_to_cart_validation', [$this, 'validate_add_to_cart'], 20, 5);
             add_filter('woocommerce_add_cart_item_data', [$this, 'add_cart_item_data'], 20, 3);
+            add_action('woocommerce_add_to_cart', [$this, 'split_ticket_cart_item_by_type'], 30, 6);
             add_filter('woocommerce_get_item_data', [$this, 'display_cart_item_data'], 20, 2);
             add_action('woocommerce_check_cart_items', [$this, 'validate_cart_before_checkout']);
             add_action('woocommerce_checkout_create_order_line_item', [$this, 'add_order_item_meta'], 20, 4);
             add_action('woocommerce_checkout_order_processed', [$this, 'reserve_order_slots'], 20, 1);
+            add_action('woocommerce_store_api_checkout_order_processed', [$this, 'reserve_store_api_order_slots'], 20, 1);
             add_action('woocommerce_order_status_cancelled', [$this, 'release_order_slots']);
             add_action('woocommerce_order_status_failed', [$this, 'release_order_slots']);
             add_action('woocommerce_order_status_refunded', [$this, 'release_order_slots']);
@@ -164,6 +172,58 @@ final class WSS_WooCommerce_Bookings {
         }
 
         return $purchasable;
+    }
+
+    /**
+     * Booking products must open their product page from loops/related products.
+     * Direct AJAX add-to-cart would bypass date/time selection.
+     */
+    public function booking_loop_add_to_cart_link($html, $product, $args = []): string {
+        if (!$product || !is_a($product, 'WC_Product')) {
+            return (string) $html;
+        }
+
+        $product_id = (int) $product->get_id();
+        if (!self::is_booking_product($product_id) || !$this->is_active_product($product_id)) {
+            return (string) $html;
+        }
+
+        $label = $this->get_public_text('button_text');
+        return '<a href="' . esc_url(get_permalink($product_id)) . '" class="button wss-booking-loop-button" aria-label="' . esc_attr($label . ': ' . $product->get_name()) . '">' . esc_html($label) . '</a>';
+    }
+
+    /** Use the configured booking CTA on the normal WooCommerce single-product form too. */
+    public function booking_single_add_to_cart_text($text, $product): string {
+        if (!$product || !is_a($product, 'WC_Product') || !self::is_booking_product((int) $product->get_id())) {
+            return (string) $text;
+        }
+
+        return $this->get_public_text('button_text');
+    }
+
+    /** Show the lowest configured Pro ticket price without changing WooCommerce price calculations. */
+    public function booking_product_price_html($price_html, $product): string {
+        if (!$product || !is_a($product, 'WC_Product') || !self::is_booking_product((int) $product->get_id())) {
+            return (string) $price_html;
+        }
+
+        $types = $this->get_ticket_types((int) $product->get_id());
+        if (!$types) {
+            return (string) $price_html;
+        }
+
+        $prices = [];
+        foreach ($types as $type) {
+            if (isset($type['price']) && is_numeric($type['price'])) {
+                $prices[] = max(0, (float) $type['price']);
+            }
+        }
+        if (!$prices) {
+            return (string) $price_html;
+        }
+
+        $minimum = min($prices);
+        return '<span class="wss-booking-from-price"><span class="wss-booking-from-label">' . esc_html__('от', 'wss-wc-bookings') . '</span> ' . wp_kses_post(wc_price($minimum)) . '</span>';
     }
 
     public function fallback_booking_price($price, $product) {
@@ -374,7 +434,7 @@ final class WSS_WooCommerce_Bookings {
         wp_enqueue_script(
             'wss-wc-bookings-frontend',
             plugins_url('assets/frontend.js', __FILE__),
-            ['jquery'],
+            ['jquery', 'wp-i18n'],
             self::VERSION,
             true
         );
@@ -2325,6 +2385,12 @@ final class WSS_WooCommerce_Bookings {
     }
 
     public function maybe_adjust_add_to_cart_quantity($quantity, $product_id) {
+        // Internal per-ticket rows already carry their own quantity. Reapplying the
+        // posted total here would multiply every split row by the total ticket count.
+        if ($this->splitting_ticket_cart_item) {
+            return $quantity;
+        }
+
         if (!self::is_booking_product((int) $product_id)) {
             return $quantity;
         }
@@ -2343,12 +2409,24 @@ final class WSS_WooCommerce_Bookings {
             return;
         }
         foreach ($cart->get_cart() as $cart_item) {
-            if (empty($cart_item['wss_booking_tickets_total']) || empty($cart_item['data']) || !is_object($cart_item['data'])) {
+            if (empty($cart_item['data']) || !is_object($cart_item['data'])) {
                 continue;
             }
-            $qty = !empty($cart_item['quantity']) ? max(1, (int) $cart_item['quantity']) : 1;
-            $unit_price = (float) $cart_item['wss_booking_tickets_total'] / $qty;
-            $cart_item['data']->set_price($unit_price);
+
+            if (array_key_exists('wss_booking_ticket_unit_price', $cart_item)) {
+                wss_wc_bookings_align_ticket_cart_price(
+                    $cart_item['data'],
+                    (float) $cart_item['wss_booking_ticket_unit_price']
+                );
+                continue;
+            }
+
+            // Backward compatibility for carts created before ticket rows were split in 0.5.9.
+            if (!empty($cart_item['wss_booking_tickets_total'])) {
+                $qty = !empty($cart_item['quantity']) ? max(1, (int) $cart_item['quantity']) : 1;
+                $unit_price = (float) $cart_item['wss_booking_tickets_total'] / $qty;
+                wss_wc_bookings_align_ticket_cart_price($cart_item['data'], $unit_price);
+            }
         }
     }
 
@@ -3272,7 +3350,6 @@ final class WSS_WooCommerce_Bookings {
             ];
         }
 
-        $this->render_ticket_type_controls($product_id);
         echo '<input type="hidden" name="wss_booking_slot_id" class="wss-booking-slot-input" value="">';
         echo '<script type="application/json" class="wss-booking-slots-data">' . wp_json_encode($slots_data, JSON_UNESCAPED_UNICODE) . '</script>';
         echo '<div class="wss-booking-calendar" data-wss-booking-calendar data-wss-all-day="' . esc_attr($has_time_slots ? '0' : '1') . '">';
@@ -3285,6 +3362,7 @@ final class WSS_WooCommerce_Bookings {
         echo '<div class="wss-booking-time-buttons" data-wss-booking-times></div>';
         echo '</div>';
         echo '<div class="wss-booking-hint" aria-live="polite">' . esc_html($has_time_slots ? $this->get_public_text('hint_time') : $this->get_public_text('hint_date')) . '</div>';
+        $this->render_ticket_type_controls($product_id);
         echo '</div>';
     }
 
@@ -3407,6 +3485,11 @@ final class WSS_WooCommerce_Bookings {
     }
 
     public function add_cart_item_data(array $cart_item_data, int $product_id, int $variation_id): array {
+        // Internal split rows already contain validated booking data and must not be rebuilt from the original POST.
+        if (!empty($cart_item_data['wss_booking_split_ticket'])) {
+            return $cart_item_data;
+        }
+
         if (!self::is_booking_product($product_id)) {
             return $cart_item_data;
         }
@@ -3433,6 +3516,81 @@ final class WSS_WooCommerce_Bookings {
         $cart_item_data['wss_booking_key'] = md5(wp_json_encode($cart_item_data['wss_booking']) . wp_json_encode($cart_item_data['wss_booking_tickets'] ?? []) . microtime(true));
 
         return $cart_item_data;
+    }
+
+    /**
+     * Split one booking request with several ticket types into independent WooCommerce cart rows.
+     * The booking slot stays shared, while each ticket type keeps its own quantity and unit price.
+     */
+    public function split_ticket_cart_item_by_type($cart_item_key, $product_id, $quantity, $variation_id, $variation, $cart_item_data): void {
+        if ($this->splitting_ticket_cart_item || !function_exists('WC') || !WC()->cart) {
+            return;
+        }
+
+        if (empty($cart_item_data['wss_booking']) || empty($cart_item_data['wss_booking_tickets']) || !is_array($cart_item_data['wss_booking_tickets'])) {
+            return;
+        }
+
+        $ticket_items = array_values(array_filter($cart_item_data['wss_booking_tickets'], static function ($ticket) {
+            return is_array($ticket)
+                && !empty($ticket['name'])
+                && isset($ticket['price'], $ticket['qty'])
+                && (int) $ticket['qty'] > 0;
+        }));
+
+        if (!$ticket_items) {
+            return;
+        }
+
+        $original_booking_key = !empty($cart_item_data['wss_booking_key'])
+            ? (string) $cart_item_data['wss_booking_key']
+            : (string) $cart_item_key;
+        $new_keys = [];
+        $this->splitting_ticket_cart_item = true;
+
+        try {
+            foreach ($ticket_items as $ticket) {
+                $ticket_qty = max(1, (int) $ticket['qty']);
+                $ticket_key = isset($ticket['key']) ? (string) $ticket['key'] : sanitize_key((string) $ticket['name']);
+                $split_data = $cart_item_data;
+
+                unset(
+                    $split_data['wss_booking_tickets'],
+                    $split_data['wss_booking_tickets_label'],
+                    $split_data['wss_booking_tickets_total']
+                );
+
+                $split_data['wss_booking_split_ticket'] = 1;
+                $split_data['wss_booking_ticket'] = [
+                    'key' => $ticket_key,
+                    'name' => (string) $ticket['name'],
+                    'price' => max(0, (float) $ticket['price']),
+                ];
+                $split_data['wss_booking_ticket_unit_price'] = max(0, (float) $ticket['price']);
+                $split_data['wss_booking_key'] = md5($original_booking_key . '|' . $ticket_key);
+
+                $new_key = WC()->cart->add_to_cart(
+                    (int) $product_id,
+                    $ticket_qty,
+                    (int) $variation_id,
+                    is_array($variation) ? $variation : [],
+                    $split_data
+                );
+
+                if (!$new_key) {
+                    foreach ($new_keys as $created_key) {
+                        WC()->cart->remove_cart_item($created_key);
+                    }
+                    return;
+                }
+
+                $new_keys[] = $new_key;
+            }
+
+            WC()->cart->remove_cart_item((string) $cart_item_key);
+        } finally {
+            $this->splitting_ticket_cart_item = false;
+        }
     }
 
     /** Localize display labels while retaining the metadata keys used by existing orders. */
@@ -3466,7 +3624,14 @@ final class WSS_WooCommerce_Bookings {
                 'display' => $this->format_time($booking['start_time']) . '–' . $this->format_time($booking['end_time']),
             ];
         }
-        if (!empty($cart_item['wss_booking_tickets_label'])) {
+        if (!empty($cart_item['wss_booking_ticket']['name'])) {
+            $item_data[] = [
+                'key' => __( 'Билеты', 'wss-wc-bookings' ),
+                'value' => (string) $cart_item['wss_booking_ticket']['name'],
+                'display' => (string) $cart_item['wss_booking_ticket']['name'],
+            ];
+        } elseif (!empty($cart_item['wss_booking_tickets_label'])) {
+            // Backward compatibility for carts created before 0.5.9.
             $item_data[] = [
                 'key' => __( 'Билеты', 'wss-wc-bookings' ),
                 'value' => (string) $cart_item['wss_booking_tickets_label'],
@@ -3482,16 +3647,31 @@ final class WSS_WooCommerce_Bookings {
             return;
         }
 
+        $requests = [];
         foreach (WC()->cart->get_cart() as $cart_item) {
             if (empty($cart_item['wss_booking']['slot_id'])) {
                 continue;
             }
 
+            $slot_id = (int) $cart_item['wss_booking']['slot_id'];
             $product_id = !empty($cart_item['product_id']) ? (int) $cart_item['product_id'] : 0;
-            $qty = !empty($cart_item['quantity']) ? (int) $cart_item['quantity'] : 1;
-            $slot = $this->get_slot((int) $cart_item['wss_booking']['slot_id']);
+            $qty = isset($cart_item['quantity']) ? max(0, (int) $cart_item['quantity']) : 1;
+            if ($qty <= 0) {
+                continue;
+            }
 
-            if (!$this->slot_can_accept($slot, $product_id, $qty)) {
+            if (!isset($requests[$slot_id])) {
+                $requests[$slot_id] = [
+                    'product_id' => $product_id,
+                    'qty' => 0,
+                ];
+            }
+            $requests[$slot_id]['qty'] += $qty;
+        }
+
+        foreach ($requests as $slot_id => $request) {
+            $slot = $this->get_slot((int) $slot_id);
+            if (!$this->slot_can_accept($slot, (int) $request['product_id'], (int) $request['qty'])) {
                 wc_add_notice(__( 'На выбранную дату бронирования уже недостаточно мест. Обновите корзину и выберите другую дату.', 'wss-wc-bookings' ), 'error');
             }
         }
@@ -3508,9 +3688,30 @@ final class WSS_WooCommerce_Bookings {
         if (empty($booking['all_day'])) {
             $item->add_meta_data('Время экскурсии', $this->format_time($booking['start_time']) . '–' . $this->format_time($booking['end_time']), true);
         }
-        if (!empty($values['wss_booking_tickets_label'])) {
+        if (!empty($values['wss_booking_ticket']['name'])) {
+            $item->add_meta_data('Билеты', (string) $values['wss_booking_ticket']['name'], true);
+        } elseif (!empty($values['wss_booking_tickets_label'])) {
             $item->add_meta_data('Билеты', (string) $values['wss_booking_tickets_label'], true);
         }
+    }
+
+    /**
+     * Store API / Checkout Block adapter.
+     *
+     * The block checkout passes a WC_Order object instead of an order ID.
+     * reserve_order_slots() remains the single idempotent reservation path.
+     */
+    public function reserve_store_api_order_slots($order): void {
+        if (!is_object($order) || !is_a($order, 'WC_Order') || !method_exists($order, 'get_id')) {
+            return;
+        }
+
+        $order_id = (int) $order->get_id();
+        if ($order_id <= 0) {
+            return;
+        }
+
+        $this->reserve_order_slots($order_id);
     }
 
     public function reserve_order_slots(int $order_id): void {
@@ -3588,6 +3789,13 @@ final class WSS_WooCommerce_Bookings {
     }
 
     private function format_date_with_weekday(string $date): string {
+        // Only the English frontend date label changes. Russian installations
+        // retain their existing d.m.Y plus localized weekday formatting.
+        $locale = function_exists('determine_locale') ? (string) determine_locale() : (string) get_locale();
+        if (preg_match('/^en(?:[_-]|$)/i', $locale)) {
+            return wss_wc_bookings_english_slot_date_label($date);
+        }
+
         $timestamp = strtotime($date . ' 00:00:00');
         if (!$timestamp) {
             return $date;
