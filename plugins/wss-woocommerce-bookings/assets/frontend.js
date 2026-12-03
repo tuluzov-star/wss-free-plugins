@@ -219,7 +219,7 @@
     }
 
 
-    function initTicketControls(form, root, qty) {
+    function initTicketControls(form, root, qty, onChange) {
         var box = root.querySelector('[data-wss-ticket-types]');
         if (!box) {
             return null;
@@ -233,6 +233,7 @@
         var totalInput = box.querySelector('[data-wss-ticket-total-qty]');
         var summary = box.querySelector('[data-wss-ticket-summary]');
         var maxAvailable = 0;
+        var enabled = false;
 
         function getTotal() {
             return rows.reduce(function (sum, row) {
@@ -263,13 +264,21 @@
                 var minus = row.querySelector('[data-wss-ticket-minus]');
                 var plus = row.querySelector('[data-wss-ticket-plus]');
                 var value = toInt(input ? input.value : 0, 0);
+                if (input) {
+                    input.disabled = !enabled;
+                }
                 if (minus) {
-                    minus.disabled = value <= 0;
+                    minus.disabled = !enabled || value <= 0;
                 }
                 if (plus) {
-                    plus.disabled = maxAvailable > 0 && total >= maxAvailable;
+                    plus.disabled = !enabled || (maxAvailable > 0 && total >= maxAvailable);
                 }
             });
+            box.classList.toggle('is-disabled', !enabled);
+            box.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+            if (typeof onChange === 'function') {
+                onChange();
+            }
         }
 
         function normalize(input) {
@@ -326,6 +335,10 @@
                 });
                 sync();
             },
+            setEnabled: function (state) {
+                enabled = !!state;
+                sync();
+            },
             getTotal: getTotal,
             hasTickets: function () {
                 return true;
@@ -344,11 +357,31 @@
         var hint = root.querySelector('.wss-booking-hint');
         var form = root.closest('form.cart') || root.closest('form');
         var qty = form ? form.querySelector('input.qty') : null;
+        var submitButton = form ? form.querySelector('.single_add_to_cart_button') : null;
+        var ticketControls = null;
+
+        function updateBookingButtonState() {
+            if (!submitButton) {
+                return;
+            }
+            var slotReady = !!(input && input.value);
+            var ticketsReady = !ticketControls || ticketControls.getTotal() > 0;
+            var ready = slotReady && ticketsReady;
+            submitButton.disabled = !ready;
+            submitButton.classList.add('wss-booking-submit');
+            submitButton.classList.toggle('is-disabled', !ready);
+            submitButton.setAttribute('aria-disabled', ready ? 'false' : 'true');
+        }
 
         enhanceQuantityControls(qty);
-        var ticketControls = initTicketControls(form, root, qty);
+        ticketControls = initTicketControls(form, root, qty, updateBookingButtonState);
+        if (ticketControls) {
+            ticketControls.setEnabled(false);
+        }
+        updateBookingButtonState();
 
         if (!dataNode || !input || !grid || !title || !timesWrap || !timesList) {
+            updateBookingButtonState();
             return;
         }
 
@@ -429,6 +462,10 @@
                     selectedDate = this.getAttribute('data-date');
                     selectedSlotId = '';
                     input.value = '';
+                    if (ticketControls) {
+                        ticketControls.setEnabled(false);
+                    }
+                    updateBookingButtonState();
                     renderCalendar();
                     renderTimes();
                 });
@@ -481,6 +518,10 @@
             }
 
             updateQuantityMax(parseInt(slot.available, 10));
+            if (ticketControls) {
+                ticketControls.setEnabled(true);
+            }
+            updateBookingButtonState();
 
             if (hint) {
                 hint.textContent = wp.i18n.__( "Выбрано: ", "wss-wc-bookings" ) + slot.dateLabel + ', ' + slot.rangeLabel + wp.i18n.__( ". Свободно: ", "wss-wc-bookings" ) + slot.availableLabel + '.';
@@ -490,6 +531,10 @@
         function renderTimes() {
             timesList.innerHTML = '';
             input.value = '';
+            if (ticketControls) {
+                ticketControls.setEnabled(false);
+            }
+            updateBookingButtonState();
 
             if (!selectedDate || !grouped[selectedDate]) {
                 timesWrap.hidden = true;
@@ -515,6 +560,10 @@
                 selectedSlotId = String(allDaySlot.id);
                 input.value = selectedSlotId;
                 updateQuantityMax(parseInt(allDaySlot.available, 10));
+                if (ticketControls) {
+                    ticketControls.setEnabled(true);
+                }
+                updateBookingButtonState();
                 timesWrap.hidden = true;
 
                 if (hint) {
@@ -593,6 +642,7 @@
 
         renderCalendar();
         renderTimes();
+        updateBookingButtonState();
     }
 
     document.addEventListener('DOMContentLoaded', function () {

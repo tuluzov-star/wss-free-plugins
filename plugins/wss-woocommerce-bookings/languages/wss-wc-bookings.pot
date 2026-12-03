@@ -1024,3 +1024,7 @@ msgstr ""
 #: wss-woocommerce-bookings.php
 msgid "Импортировано из WooCommerce Bookings"
 msgstr ""
+
+#: wss-woocommerce-bookings.php
+msgid "от"
+msgstr ""

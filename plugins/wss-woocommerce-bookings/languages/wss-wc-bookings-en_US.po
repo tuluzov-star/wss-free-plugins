@@ -1024,3 +1024,7 @@ msgstr "Automatic all-day slot"
 #: wss-woocommerce-bookings.php
 msgid "Импортировано из WooCommerce Bookings"
 msgstr "Imported from WooCommerce Bookings"
+
+#: wss-woocommerce-bookings.php
+msgid "от"
+msgstr "From"

@@ -385,3 +385,34 @@ form.cart.wss-booking-has-ticket-types .wss-booking-selector ~ .quantity {
         flex-direction: column;
     }
 }
+
+
+/* WSS Bookings 0.5.8: guided booking flow */
+.wss-booking-selector .wss-booking-hint {
+    margin-bottom: 18px;
+}
+
+.wss-booking-ticket-types {
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 0, 0, .12);
+}
+
+.wss-booking-ticket-types.is-disabled {
+    opacity: .5;
+}
+
+.wss-booking-ticket-types.is-disabled input,
+.wss-booking-ticket-types.is-disabled button {
+    cursor: not-allowed;
+}
+
+.wss-booking-submit:disabled,
+.wss-booking-submit.is-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.wss-booking-from-label {
+    font-size: .82em;
+    opacity: .72;
+}
