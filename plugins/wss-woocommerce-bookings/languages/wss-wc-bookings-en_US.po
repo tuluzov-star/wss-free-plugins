@@ -1028,3 +1028,30 @@ msgstr "Imported from WooCommerce Bookings"
 #: wss-woocommerce-bookings.php
 msgid "от"
 msgstr "From"
+
+msgid "Не удалось забронировать все места. Обновите расписание и выберите доступное время."
+msgstr "Unable to reserve all places. Refresh the schedule and choose an available time."
+
+msgid "Проверьте возврат мест. Автоматическое изменение резерва не выполнено."
+msgstr "Check the remaining capacity. Automatic release failed."
+
+msgid "Истёк срок неоплаченной брони."
+msgstr "The unpaid booking has expired."
+
+msgid "Сверка мест"
+msgstr "Reservation audit"
+
+msgid "Слотов %1$d, расхождений %2$d"
+msgstr "Slots %1$d, mismatches %2$d"
+
+msgid "До 30 строк. ID / занято / по заказам / вместимость / причина. Проверьте импорт и ручные брони."
+msgstr "Up to 30 rows. ID / booked / orders / capacity / reason. Check imports and manual bookings."
+
+msgid "Сверить следующую группу"
+msgstr "Check next batch"
+
+msgid "Недостаточно прав."
+msgstr "Insufficient permissions."
+
+msgid "Бронь не подтверждена. Сверьте платёж у провайдера перед повторной оплатой или возвратом."
+msgstr "Booking not confirmed. Check the transaction with the provider before retrying or refunding."

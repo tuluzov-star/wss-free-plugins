@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Delivery Zones on Map for WooCommerce
  * Description: Доставка WooCommerce по нарисованным зонам на карте: полигоны, правила стоимости от суммы корзины, геокодирование адреса и запрет доставки вне зон. Бесплатная версия использует Яндекс; Google, импорт и диагностика подключаются отдельным Pro-дополнением.
- * Version: 1.4.38
+ * Version: 1.4.39
  * Text Domain: ydzs
  * Domain Path: /languages
  * Author: WSS
@@ -10,7 +10,7 @@
  * Update URI: https://website-support.ru/plugins/delivery-zones-for-woocommerce/
  * Requires PHP: 7.4
  * WC requires at least: 7.0
- * WC tested up to: 11.1
+ * WC tested up to: 11.4
  * Requires Plugins: woocommerce
  */
 
@@ -23,7 +23,7 @@ WSS_Plugin_I18n_202609::register(__FILE__, 'ydzs');
 require_once __DIR__ . '/includes/class-wss-update-cache-control.php';
 WSS_Update_Cache_Control_20260915::register( 'ydzs_free_update_info' );
 
-define( 'YDZS_VERSION', '1.4.38' );
+define( 'YDZS_VERSION', '1.4.39' );
 define( 'YDZS_FILE', __FILE__ );
 define( 'YDZS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'YDZS_URL', plugin_dir_url( __FILE__ ) );
@@ -35,6 +35,7 @@ require_once YDZS_DIR . 'includes/checkout-address-fields.php';
 require_once YDZS_DIR . 'includes/checkout-address-fields-inline-script.php';
 define( 'YDZS_OPTION_SETTINGS', 'ydzs_settings' );
 define( 'YDZS_OPTION_ZONES', 'ydzs_zones' );
+require_once __DIR__ . '/includes/zone-revision.php';
 
 // Preserve shipping metadata keys; only their displayed labels follow the locale.
 add_filter('woocommerce_order_item_display_meta_key', function ($key, $meta, $item) {
@@ -876,6 +877,11 @@ function ydzs_get_address_field_names(): array {
 	), $names ) ) );
 }
 
+// In classic checkout the top-level AJAX field 'address' is the billing address.
+function ydzs_separate_shipping( array $data ): bool {
+	return ! empty( $data['ship_to_different_address'] ) && ! wc_ship_to_billing_address_only();
+}
+
 function ydzs_get_request_data(): array {
 	$data = array();
 
@@ -884,6 +890,9 @@ function ydzs_get_request_data(): array {
 	}
 
 	foreach ( $_POST as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( 'address' === $key && isset( $_POST['post_data'], $data['billing_address_1'] ) ) {
+			continue;
+		}
 		if ( is_scalar( $value ) && 'post_data' !== $key ) {
 			$data[ sanitize_key( $key ) ] = wp_unslash( (string) $value );
 		}
@@ -909,6 +918,11 @@ function ydzs_get_ordered_address_field_names(): array {
 function ydzs_get_address_from_request(): ?string {
 	$data    = ydzs_get_request_data();
 	$ordered = ydzs_get_ordered_address_field_names();
+	if ( ydzs_separate_shipping( $data ) && isset( $data['shipping_address_1'] ) ) {
+		$ordered = array( 'shipping_address_1' );
+	} elseif ( isset( $data['billing_address_1'] ) && isset( $data['shipping_address_1'] ) ) {
+		$ordered = array_diff( $ordered, array( 'shipping_address_1' ) );
+	}
 
 	// Если пользователь явно очистил адрес, не берём старое значение ни из
 	// кастомного поля, ни из shipping_address_1/billing_address_1. Иначе
@@ -999,6 +1013,13 @@ function ydzs_point_in_polygon( float $lat, float $lon, array $polygon ): bool {
 		$yj = (float) $polygon[ $j ][0];
 		$xj = (float) $polygon[ $j ][1];
 
+		// Include points on edges and vertices. Overlap priority remains the smallest area.
+		if ( $lat >= min( $yi, $yj ) && $lat <= max( $yi, $yj ) &&
+			$lon >= min( $xi, $xj ) && $lon <= max( $xi, $xj ) &&
+			abs( ( $lat - $yi ) * ( $xj - $xi ) - ( $lon - $xi ) * ( $yj - $yi ) ) <= 1e-12 * max( abs( $xj - $xi ), abs( $yj - $yi ) ) ) {
+			return true;
+		}
+
 		$intersect = ( ( $yi > $lat ) !== ( $yj > $lat ) )
 			&& ( $lon < ( $xj - $xi ) * ( $lat - $yi ) / ( ( $yj - $yi ) ?: 0.0000000001 ) + $xi );
 
@@ -1054,6 +1075,15 @@ add_action( 'woocommerce_checkout_update_order_review', function ( $post_data ) 
 
 	$data = array();
 	parse_str( (string) $post_data, $data );
+
+	// WooCommerce already maintains both native addresses. Do not copy one over the other.
+	if ( ydzs_separate_shipping( $data ) && isset( $data['shipping_address_1'] ) ) {
+		ydzs_reset_shipping_cache();
+		return;
+	}
+	if ( isset( $data['billing_address_1'] ) ) {
+		unset( $data['shipping_address_1'] );
+	}
 
 	$source_name = '';
 	$address     = null;
@@ -1578,7 +1608,13 @@ function ydzs_get_next_rule_for_zone( array $zone, float $cart_total ): ?array {
 
 function ydzs_get_current_cart_total_for_rules(): float {
 	if ( function_exists( 'WC' ) && WC()->cart ) {
-		return (float) WC()->cart->get_subtotal();
+		$total = 0.0;
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( isset( $item['data'] ) && $item['data']->needs_shipping() ) {
+				$total += (float) ( $item['line_total'] ?? 0 );
+			}
+		}
+		return $total;
 	}
 
 	return 0.0;
@@ -1823,7 +1859,7 @@ add_action( 'plugins_loaded', function () {
 				if ( isset( $package['contents_cost'] ) ) {
 					$cart_total = (float) $package['contents_cost'];
 				} elseif ( WC()->cart ) {
-					$cart_total = (float) WC()->cart->get_subtotal();
+					$cart_total = ydzs_get_current_cart_total_for_rules();
 				}
 
 				$rule_status = ydzs_get_delivery_rule_status_for_zone( $zone, $cart_total );
@@ -2303,6 +2339,9 @@ function ydzs_render_admin_page(): void {
 
 	$settings = ydzs_get_settings();
 	$zones    = ydzs_get_zones();
+	$revision = ydzs_zone_revision( $zones );
+	$pages    = max( 1, (int) ceil( count( $zones ) / 100 ) );
+	$page_num = min( $pages, max( 1, absint( $_GET['ydzs_page'] ?? 1 ) ) );
 	$edit_id  = isset( $_GET['zone_id'] ) ? sanitize_text_field( wp_unslash( $_GET['zone_id'] ) ) : '';
 	$edit     = null;
 
@@ -2573,6 +2612,7 @@ function ydzs_render_admin_page(): void {
 
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="ydzs-zone-form">
 					<?php wp_nonce_field( 'ydzs_save_zone' ); ?>
+					<input type="hidden" name="ydzs_revision" value="<?php echo esc_attr( $revision ); ?>">
 					<input type="hidden" name="action" value="ydzs_save_zone">
 					<input type="hidden" name="zone_id" value="<?php echo esc_attr( $edit['id'] ); ?>">
 					<input type="hidden" name="coords" id="ydzs_coords" value="<?php echo esc_attr( wp_json_encode( $edit['coords'], JSON_UNESCAPED_UNICODE ) ); ?>">
@@ -2639,6 +2679,14 @@ function ydzs_render_admin_page(): void {
 
 		<div class="ydzs-card">
 			<h2><?php echo esc_html__( 'Созданные зоны', 'ydzs' ); ?></h2>
+			<?php if ( $pages > 1 ) : ?>
+				<nav class="tablenav-pages"><?php
+				echo wp_kses_post( paginate_links( array(
+					'base' => add_query_arg( 'ydzs_page', '%#%', remove_query_arg( array( 'zone_id', 'ydzs_imported', 'ydzs_import_error' ) ) ),
+					'format' => '', 'total' => $pages, 'current' => $page_num,
+				) ) );
+				?></nav>
+			<?php endif; ?>
 
 			<table class="widefat striped">
 				<thead>
@@ -2654,7 +2702,7 @@ function ydzs_render_admin_page(): void {
 				<?php if ( empty( $zones ) ) : ?>
 					<tr><td colspan="5"><?php echo esc_html__( 'Зоны пока не созданы.', 'ydzs' ); ?></td></tr>
 				<?php else : ?>
-					<?php foreach ( $zones as $zone ) : ?>
+					<?php foreach ( array_slice( $zones, ( $page_num - 1 ) * 100, 100 ) as $zone ) : ?>
 						<tr>
 							<td><strong><?php echo esc_html( $zone['name'] ?? '' ); ?></strong></td>
 							<td><?php echo ( ! empty( $zone['enabled'] ) && 'yes' === $zone['enabled'] ) ? __( 'Включена', 'ydzs' ) : __( 'Отключена', 'ydzs' ); ?></td>
@@ -2670,7 +2718,7 @@ function ydzs_render_admin_page(): void {
 							</td>
 							<td>
 								<a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'ydzs-zones', 'zone_id' => $zone['id'] ?? '' ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html__( 'Редактировать', 'ydzs' ); ?></a>
-								<a class="button button-link-delete" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'ydzs_delete_zone', 'zone_id' => $zone['id'] ?? '' ), admin_url( 'admin-post.php' ) ), 'ydzs_delete_zone' ) ); ?>" onclick="return confirm('Удалить зону?')"><?php echo esc_html__( 'Удалить', 'ydzs' ); ?></a>
+								<a class="button button-link-delete" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'ydzs_delete_zone', 'ydzs_revision' => $revision, 'zone_id' => $zone['id'] ?? '' ), admin_url( 'admin-post.php' ) ), 'ydzs_delete_zone' ) ); ?>" onclick="return confirm('Удалить зону?')"><?php echo esc_html__( 'Удалить', 'ydzs' ); ?></a>
 							</td>
 						</tr>
 					<?php endforeach; ?>
@@ -2705,6 +2753,7 @@ function ydzs_render_admin_page(): void {
 			<?php if ( ydzs_feature_enabled( 'import' ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 					<?php wp_nonce_field( 'ydzs_import_zones' ); ?>
+					<input type="hidden" name="ydzs_revision" value="<?php echo esc_attr( $revision ); ?>">
 					<input type="hidden" name="action" value="ydzs_import_zones">
 
 					<table class="form-table">
@@ -2949,3 +2998,30 @@ add_action( 'admin_post_ydzs_delete_zone', function () {
 	wp_safe_redirect( add_query_arg( array( 'page' => 'ydzs-zones', 'deleted' => 'true' ), admin_url( 'admin.php' ) ) );
 	exit;
 } );
+
+// Limit the table adapter to this plugin's own administration screens.
+add_action(
+    'admin_enqueue_scripts',
+    static function (): void {
+        global $plugin_page;
+        $screens = array( 'ydzs-zones' );
+        if ( is_network_admin() || is_user_admin() || ! in_array( $plugin_page ?? '', $screens, true )
+            || ! current_user_can( 'manage_woocommerce' ) || wp_script_is( 'wux-native-2', 'enqueued' ) ) {
+            return;
+        }
+        add_filter(
+            'admin_body_class',
+            static function ( $classes ) {
+                return $classes . ' wux-native ';
+            }
+        );
+        wp_enqueue_style( 'wux-native-2', plugins_url( 'wux-native.css', __FILE__ ), array(), '2.0.0' );
+        wp_enqueue_script( 'wux-native-2', plugins_url( 'wux-native.js', __FILE__ ), array(), '2.0.0', true );
+        wp_localize_script(
+            'wux-native-2',
+            'wuxNativeTable',
+            array( 'label' => 0 === strpos( determine_locale(), 'ru' ) ? 'Прокручиваемая таблица' : 'Scrollable table' )
+        );
+    },
+    30
+);

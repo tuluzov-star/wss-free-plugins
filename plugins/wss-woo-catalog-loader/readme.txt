@@ -2,9 +2,9 @@
 Contributors: wss
 Tags: woocommerce, infinite scroll, load more, ajax pagination, products
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,11 @@ Yes, for classic WooCommerce archives. Product container, product item, paginati
 Version 1.1 does not modify Product Collection Blocks. WooCommerce's native block pagination remains active. A dedicated block adapter is planned separately so block interactivity is not emulated unreliably.
 
 == Changelog ==
+
+= 1.1.2 =
+* Improve spacing, narrow-screen layout and keyboard focus on the Catalog Loader settings page.
+* Keep the admin assets on that page for users with permission to manage WooCommerce.
+* Preserve storefront behavior, saved options and the public GitHub update channel.
 
 = 1.1.1 =
 * Add a native WordPress updater using the public WSS GitHub manifest, with exact product and package validation. No licensing dependency.

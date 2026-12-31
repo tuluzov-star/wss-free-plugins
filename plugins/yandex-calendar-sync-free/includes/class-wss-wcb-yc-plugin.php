@@ -3,8 +3,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/class-wss-wcb-yc-bulk.php';
+require_once __DIR__ . '/class-wss-wcb-yc-items.php';
+
 class WSS_WCB_YC_Plugin
 {
+    use WSS_YC_Bulk, WSS_YC_Items;
+    private const RUN = 'wss_yc_batch_v2';
+    private const TICK = 'wss_yc_watch_v2';
     private const OPTION = 'wss_wcb_yc_options';
     private const LAST_NOTICE = 'wss_wcb_yc_last_notice';
 
@@ -25,6 +31,7 @@ class WSS_WCB_YC_Plugin
 
     private function __construct()
     {
+        $this->batch_hooks();
         add_action('admin_menu', [$this, 'admin_menu'], 70);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_notices', [$this, 'admin_notices']);
@@ -42,6 +49,11 @@ class WSS_WCB_YC_Plugin
         add_action('wss_wcb_yc_sync_future_batch', [$this, 'sync_future_batch'], 10, 1);
     }
 
+    private const OPTIONAL = [
+        'customer_name' => 'Имя', 'customer_phone' => 'Телефон', 'customer_email' => 'Электронная почта',
+        'admin_order_url' => 'Ссылка на заказ', 'admin_booking_url' => 'Ссылка на бронирование',
+    ];
+
     public static function defaults(): array
     {
         return [
@@ -54,7 +66,8 @@ class WSS_WCB_YC_Plugin
             'auto_sync_after_save' => '1',
             'batch_size'      => 50,
             'title_template'  => __( 'Экскурсия: {product_name} — {persons} {persons_label} — заказ #{order_id}', 'wss-wcb-yandex-calendar' ),
-            'description_template' => __( "Бронирование: #{booking_id}\nЗаказ: #{order_id}\nЭкскурсия: {product_name}\n\nДата и время:\n{start_datetime} — {end_datetime}\n\nКоличество билетов/людей: {persons}\n\nКлиент:\n{customer_name}\n{customer_phone}\n{customer_email}\n\nСтатус заказа: {order_status}\nСтатус бронирования: {booking_status}\n\nАдминка:\nЗаказ: {admin_order_url}\nБронирование: {admin_booking_url}", 'wss-wcb-yandex-calendar' ),
+            'description_template' => __( "Бронирование #{booking_id}\n{product_name}\n{start_datetime} — {end_datetime}\n{persons} {persons_label}", 'wss-wcb-yandex-calendar' ),
+            'shared_fields' => [],
         ];
     }
 
@@ -72,6 +85,7 @@ class WSS_WCB_YC_Plugin
             $defaults = self::defaults();
             $options['active_statuses'] = ['processing', 'completed'];
             $options['auto_sync_after_save'] = '0';
+            $options['shared_fields'] = [];
             $options['batch_size'] = $defaults['batch_size'];
             $options['title_template'] = $defaults['title_template'];
             $options['description_template'] = $defaults['description_template'];
@@ -104,9 +118,26 @@ class WSS_WCB_YC_Plugin
 
     public function sanitize_options($input): array
     {
-        $old = self::options();
+        $saved = get_option(self::OPTION, []);
+        $old = is_array($saved) ? wp_parse_args($saved, self::defaults()) : self::defaults();
         $input = is_array($input) ? $input : [];
 
+        foreach ($input as $field => $value) {
+            if (!in_array($field, ['active_statuses', 'shared_fields'], true) && !is_scalar($value)) {
+                add_settings_error(self::OPTION, 'yc_type', __('Проверьте значения полей.', 'wss-wcb-yandex-calendar'));
+                return $old;
+            }
+        }
+        $url = trim((string) ($input['caldav_url'] ?? ''));
+        if ($url !== '' && !WSS_WCB_YC_CalDAV_Client::valid_url($url)) {
+            add_settings_error(self::OPTION, 'yc_url', __('Укажите HTTPS-адрес календаря Яндекса.', 'wss-wcb-yandex-calendar'));
+            return $old;
+        }
+        $zone = trim((string) ($input['timezone'] ?? wp_timezone_string()));
+        if (!in_array($zone, timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true)) {
+            add_settings_error(self::OPTION, 'yc_tz', __('Укажите часовой пояс, например Europe/Moscow.', 'wss-wcb-yandex-calendar'));
+            return $old;
+        }
         $password = isset($input['app_password']) ? (string) $input['app_password'] : '';
         if ($password === '') {
             $password = $old['app_password'];
@@ -120,6 +151,7 @@ class WSS_WCB_YC_Plugin
             $statuses = [];
             $available_statuses = array_keys($this->available_order_statuses());
             foreach ($input['active_statuses'] as $status) {
+                if (!is_string($status)) { continue; }
                 $status = $this->normalize_order_status_key($status);
                 if (in_array($status, $available_statuses, true)) {
                     $statuses[] = $status;
@@ -143,6 +175,14 @@ class WSS_WCB_YC_Plugin
             'description_template' => $is_pro ? wp_kses_post($input['description_template'] ?? $defaults['description_template']) : $defaults['description_template'],
         ];
 
+        $clean['timezone'] = $zone;
+        $clean['shared_fields'] = array_values(array_intersect(array_keys(self::OPTIONAL),
+            array_filter((array) ($input['shared_fields'] ?? []), 'is_string')));
+        if (!$is_pro) {
+            foreach (['active_statuses', 'auto_sync_after_save', 'batch_size', 'title_template', 'description_template', 'shared_fields'] as $name) {
+                $clean[$name] = $old[$name];
+            }
+        }
         return $clean;
     }
 
@@ -168,7 +208,7 @@ class WSS_WCB_YC_Plugin
             return;
         }
 
-        set_transient(self::LAST_NOTICE, ['type' => 'success', 'message' => sprintf(__( 'Настройки сохранены. Будущие бронирования поставлены в очередь синхронизации. Найдено: %d.', 'wss-wcb-yandex-calendar' ), (int) $result)], 60);
+        set_transient(self::LAST_NOTICE, ['type' => 'success', 'message' => sprintf(__( __('Настройки сохранены. Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике.', 'wss-wcb-yandex-calendar'), 'wss-wcb-yandex-calendar' ), (int) $result)], 60);
     }
 
     public function render_settings_page(): void
@@ -184,7 +224,10 @@ class WSS_WCB_YC_Plugin
         <div class="wrap wss-wcb-yc-page">
             <h1>WSS Yandex Calendar for WooCommerce Bookings</h1>
 
-            <?php $this->render_inline_notice(); ?>
+            <?php $this->render_inline_notice(); $this->diagnostics(); ?>
+            <?php $attention = get_option('wss_yc_attention', []); if (!empty($attention['message'])) : ?>
+                <div class="notice notice-error inline"><p><?php echo esc_html($attention['message']); ?></p></div>
+            <?php endif; ?>
 
             <?php if (!$is_pro) : ?>
                 <div class="notice notice-info inline"><p><strong><?php echo esc_html__( 'Free-версия.', 'wss-wcb-yandex-calendar' ); ?></strong> <?php echo esc_html__( 'В бесплатной версии доступны один Яндекс.Календарь, проверка подключения и отправка новых активных бронирований со статусами заказа «Обработка» и «Выполнен». Первичная синхронизация будущих броней, шаблоны, настраиваемые статусы, пометка отменённых событий и очистка связей доступны в Pro.', 'wss-wcb-yandex-calendar' ); ?></p></div>
@@ -192,8 +235,8 @@ class WSS_WCB_YC_Plugin
                 <div class="notice notice-success inline"><p><strong><?php echo esc_html__( 'Pro-версия активна.', 'wss-wcb-yandex-calendar' ); ?></strong> <?php echo esc_html__( 'Доступны первичная синхронизация, шаблоны, настройка статусов и обработка отмен.', 'wss-wcb-yandex-calendar' ); ?></p></div>
             <?php endif; ?>
 
-            <?php if (!class_exists('WC_Booking')) : ?>
-                <div class="notice notice-warning"><p><?php echo esc_html__( 'Плагин WooCommerce Bookings не обнаружен. Настройки можно сохранить, но синхронизация начнёт работать только после активации WooCommerce Bookings.', 'wss-wcb-yandex-calendar' ); ?></p></div>
+            <?php if (!class_exists('WC_Booking') && !class_exists('WSS_WooCommerce_Bookings')) : ?>
+                <div class="notice notice-warning"><p><?php echo esc_html__( 'Настройки можно сохранить. Для синхронизации активируйте WooCommerce Bookings или WSS WooCommerce Bookings.', 'wss-wcb-yandex-calendar' ); ?></p></div>
             <?php endif; ?>
 
             <form method="post" action="options.php">
@@ -215,7 +258,7 @@ class WSS_WCB_YC_Plugin
                     <tr>
                         <th scope="row"><label for="wss-wcb-yc-password"><?php echo esc_html__( 'Пароль приложения', 'wss-wcb-yandex-calendar' ); ?></label></th>
                         <td>
-                            <input id="wss-wcb-yc-password" class="regular-text" type="password" name="<?php echo esc_attr(self::OPTION); ?>[app_password]" value="" autocomplete="new-password" placeholder="Оставьте пустым, чтобы не менять">
+                            <input id="wss-wcb-yc-password" class="regular-text" type="password" name="<?php echo esc_attr(self::OPTION); ?>[app_password]" value="" autocomplete="new-password" placeholder="<?php echo esc_attr(__('Оставьте пустым, чтобы не менять', 'wss-wcb-yandex-calendar')); ?>">
                             <?php if (!empty($options['app_password'])) : ?>
                                 <p class="description"><?php echo esc_html__( 'Пароль приложения уже сохранён. Для замены введите новый.', 'wss-wcb-yandex-calendar' ); ?></p>
                             <?php else : ?>
@@ -253,6 +296,16 @@ class WSS_WCB_YC_Plugin
                     </tr>
 
                     <?php if ($is_pro) : ?>
+                        <tr>
+                            <th scope="row"><?php echo esc_html(__('Дополнительные данные', 'wss-wcb-yandex-calendar')); ?></th>
+                            <td>
+                                <p><?php echo esc_html(__('Поля отправляются только при наличии метки в шаблоне и вашего разрешения. Проверьте доступ к календарю и ранее переданные события.', 'wss-wcb-yandex-calendar')); ?></p>
+                                <?php foreach (self::OPTIONAL as $field => $label) : ?>
+                                    <label><input type="checkbox" name="<?php echo esc_attr(self::OPTION); ?>[shared_fields][]" value="<?php echo esc_attr($field); ?>" <?php checked(in_array($field, (array) $options['shared_fields'], true)); ?>>
+                                    <?php echo esc_html(__($label, 'wss-wcb-yandex-calendar') . ' {' . $field . '}'); ?></label><br>
+                                <?php endforeach; ?>
+                            </td>
+                        </tr>
                         <tr>
                             <th scope="row"><?php echo esc_html__( 'Первичная синхронизация', 'wss-wcb-yandex-calendar' ); ?></th>
                             <td>
@@ -313,9 +366,10 @@ class WSS_WCB_YC_Plugin
                         <?php submit_button(__( 'Синхронизировать будущие бронирования', 'wss-wcb-yandex-calendar' ), 'primary', 'submit', false); ?>
                     </form>
 
-                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:0;" onsubmit="return confirm('Удалить только связь booking → Yandex UID? События в Яндекс.Календаре не будут удалены.');">
+                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:0;" onsubmit="return confirm(<?php echo esc_attr(wp_json_encode(__('Удалить только связь booking → Yandex UID? События в Яндекс.Календаре не будут удалены.', 'wss-wcb-yandex-calendar'))); ?>);">
                         <input type="hidden" name="action" value="wss_wcb_yc_clear_links">
                         <?php wp_nonce_field('wss_wcb_yc_clear_links'); ?>
+                        <label><input type="checkbox" name="wss_items_only" value="1">WSS WooCommerce Bookings (item-ID)</label>
                         <?php submit_button(__( 'Очистить связь у броней', 'wss-wcb-yandex-calendar' ), 'secondary', 'submit', false); ?>
                     </form>
                 <?php else : ?>
@@ -428,12 +482,12 @@ class WSS_WCB_YC_Plugin
             $this->redirect_notice('error', $result->get_error_message());
         }
 
-        $this->redirect_notice('success', sprintf(__( 'Будущие бронирования поставлены в очередь синхронизации. Найдено: %d.', 'wss-wcb-yandex-calendar' ), (int) $result));
+        $this->redirect_notice('success', sprintf(__( __('Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике.', 'wss-wcb-yandex-calendar'), 'wss-wcb-yandex-calendar' ), (int) $result));
     }
 
     public function handle_clear_links(): void
     {
-        if (!current_user_can('manage_woocommerce')) {
+        if (!current_user_can('manage_woocommerce') || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             wp_die(__( 'Недостаточно прав.', 'wss-wcb-yandex-calendar' ));
         }
         check_admin_referer('wss_wcb_yc_clear_links');
@@ -455,14 +509,43 @@ class WSS_WCB_YC_Plugin
             ],
         ]);
 
+        global $wpdb;
+        $refs = $query->posts;
+        if (($_POST['wss_items_only'] ?? '') === '1') {
+            $items = $wpdb->get_col("SELECT DISTINCT order_item_id FROM {$wpdb->prefix}woocommerce_order_itemmeta
+                WHERE meta_key='_wss_yandex_calendar_uid' ORDER BY order_item_id LIMIT 500");
+            $refs = array_map(static function ($id) { return 'item-' . (int) $id; }, $items);
+        }
         $count = 0;
-        foreach ($query->posts as $booking_id) {
-            delete_post_meta($booking_id, '_wss_yandex_calendar_uid');
-            delete_post_meta($booking_id, '_wss_yandex_calendar_event_url');
-            delete_post_meta($booking_id, '_wss_yandex_calendar_etag');
-            delete_post_meta($booking_id, '_wss_yandex_calendar_synced_at');
-            delete_post_meta($booking_id, '_wss_yandex_calendar_cancelled');
-            $count++;
+        foreach ($refs as $booking_id) {
+            $lock = $this->lock_name($booking_id, 'write');
+            if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,0)', $lock)) !== '1') {
+                continue;
+            }
+            try {
+                wp_clear_scheduled_hook(self::HOOK, [$booking_id]);
+                if (function_exists('as_unschedule_all_actions') && did_action('action_scheduler_init')) {
+                    as_unschedule_all_actions(self::HOOK, [$booking_id], self::GROUP);
+                }
+                foreach (['issue', 'overlap', 'flight'] as $suffix) {
+                    delete_option('wss_yc_' . $suffix . '_' . $booking_id);
+                }
+                if ((get_option('wss_yc_attention')['id'] ?? null) === $booking_id) {
+                    delete_option('wss_yc_attention');
+                }
+                $this->remove_meta($booking_id, '_wss_yc_slot_stamp');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_last_error');
+                $this->remove_meta($booking_id, '_wss_yc_payload');
+                $this->remove_meta($booking_id, '_wss_yc_retry');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_uid');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_event_url');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_etag');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_synced_at');
+                $this->remove_meta($booking_id, '_wss_yandex_calendar_cancelled');
+                $count++;
+            } finally {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            }
         }
 
         $this->redirect_notice('success', sprintf(__( 'Связь с Яндекс UID очищена у %d бронирований. События в календаре не удалялись.', 'wss-wcb-yandex-calendar' ), $count));
@@ -486,52 +569,175 @@ class WSS_WCB_YC_Plugin
 
     public function queue_order_bookings_sync(int $order_id, string $old_status, string $new_status, $order): void
     {
+        $this->queue_items($order_id);
         $booking_ids = $this->get_booking_ids_by_order_id($order_id);
         foreach ($booking_ids as $booking_id) {
             $this->queue_booking_sync($booking_id);
         }
     }
 
+    private const HOOK = 'wss_wcb_yc_sync_booking';
+    private const GROUP = 'wss-wcb-yandex-calendar';
+
     public function queue_booking_sync($booking_id): void
     {
-        $booking_id = $this->normalize_booking_id($booking_id);
-        if (!$booking_id || !$this->is_enabled()) {
-            return;
-        }
-
-        if (function_exists('as_enqueue_async_action')) {
-            as_enqueue_async_action('wss_wcb_yc_sync_booking', [$booking_id], 'wss-wcb-yandex-calendar');
-            return;
-        }
-
-        if (!wp_next_scheduled('wss_wcb_yc_sync_booking', [$booking_id])) {
-            wp_schedule_single_event(time() + 15, 'wss_wcb_yc_sync_booking', [$booking_id]);
+        $id = $this->normalize_booking_id($booking_id);
+        if ($id && $this->is_enabled()) {
+            $this->enqueue($id, 0);
         }
     }
 
-    private function normalize_booking_id($booking_id): int
+    private function lock_name($id, string $kind): string
     {
+        global $wpdb;
+        return 'yc_' . $kind . '_' . md5(DB_NAME . ':' . $wpdb->prefix . ':' . $id);
+    }
+
+    // Serialize the pending check and insert. A running job must not swallow a later edit.
+    private function enqueue($id, int $delay): bool
+    {
+        global $wpdb;
+        $lock = $this->lock_name($id, 'queue');
+        if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 3)', $lock)) !== '1') {
+            $this->issue($id, __('Очередь недоступна.', 'wss-wcb-yandex-calendar'));
+            $this->log_sync_result($id, new WP_Error('yc_busy', __('Очередь недоступна. Повторите синхронизацию.', 'wss-wcb-yandex-calendar')));
+            return false;
+        }
+        try {
+            $args = [$id];
+            if (wp_next_scheduled(self::HOOK, $args)) {
+                return true;
+            }
+            if (function_exists('as_get_scheduled_actions') && function_exists('as_schedule_single_action')
+                && function_exists('as_enqueue_async_action') && did_action('action_scheduler_init')) {
+                $pending = as_get_scheduled_actions([
+                    'hook' => self::HOOK, 'group' => self::GROUP, 'args' => $args,
+                    'status' => 'pending', 'per_page' => 1,
+                ], 'ids');
+                if ($pending) {
+                    return true;
+                }
+                $job = $delay ? as_schedule_single_action(time() + $delay, self::HOOK, $args, self::GROUP)
+                    : as_enqueue_async_action(self::HOOK, $args, self::GROUP);
+                if ($job) {
+                    return true;
+                }
+            }
+            $scheduled = wp_schedule_single_event(time() + max(15, $delay), self::HOOK, $args);
+            if (!$scheduled) {
+                $this->issue($id, __('Очередь недоступна.', 'wss-wcb-yandex-calendar'));
+                $this->log_sync_result($id, new WP_Error('yc_schedule', __('Не удалось назначить задачу. Проверьте очередь.', 'wss-wcb-yandex-calendar')));
+            }
+            return (bool) $scheduled;
+        } finally {
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+        }
+    }
+
+    public function sync_booking($booking_id)
+    {
+        global $wpdb;
+        $id = $this->normalize_booking_id($booking_id);
+        if (!$id || !$this->is_enabled()) {
+            return new WP_Error('wss_wcb_yc_disabled', __('Синхронизация выключена.', 'wss-wcb-yandex-calendar'));
+        }
+        $lock = $this->lock_name($id, 'write');
+        if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock)) !== '1') {
+            // One follow-up rereads any changes made while another process was sending.
+            update_option('wss_yc_overlap_' . $id, time(), false);
+            $this->enqueue($id, 30);
+            return new WP_Error('yc_busy', __('Событие уже обрабатывается.', 'wss-wcb-yandex-calendar'));
+        }
+        try {
+            if (!$this->is_item($id)) {
+                wp_cache_delete($id, 'posts');
+                wp_cache_delete($id, 'post_meta');
+            }
+            update_option('wss_yc_flight_' . $id, time(), false);
+            $retry = $this->meta($id, '_wss_yc_retry', true);
+            $remaining = (int) ($retry['due'] ?? 0) - time();
+            if ($remaining > 0) {
+                $this->enqueue($id, $remaining);
+                return new WP_Error('yc_wait', __('Ожидается повторная отправка.', 'wss-wcb-yandex-calendar'));
+            }
+            try {
+                $result = $this->send_booking($id);
+            } catch (Throwable $e) {
+                $result = new WP_Error('yc_worker', __('Задание прервано. Проверьте бронирование.', 'wss-wcb-yandex-calendar'), ['retry'=>true]);
+            }
+            $data = is_wp_error($result) ? $result->get_error_data() : null;
+            $attempt = (int) ($retry['attempt'] ?? 0);
+            $delays = [60, 300, 900, 3600, 14400];
+            if (!empty($data['retry']) && isset($delays[$attempt]) && ($data['delay'] ?? 0) <= DAY_IN_SECONDS) {
+                $delay = max($delays[$attempt], (int) ($data['delay'] ?? 0));
+                $this->save_meta($id, '_wss_yc_retry', ['attempt' => $attempt + 1, 'due' => time() + $delay]);
+                if ($this->enqueue($id, $delay)) {
+                    return $result;
+                }
+            }
+            $this->remove_meta($id, '_wss_yc_retry');
+            if (is_wp_error($result) && strpos($result->get_error_code(), 'yc_') === 0) {
+                $notice = __('Бронирование #', 'wss-wcb-yandex-calendar') . $id . '. ' . $result->get_error_message();
+                if (!empty($data['retry'])) {
+                    $notice .= __(' Автоматические повторы остановлены. Проверьте очередь и повторите вручную.', 'wss-wcb-yandex-calendar');
+                }
+                $this->issue($id, $notice);
+                update_option('wss_yc_attention', ['id' => $id, 'message' => $notice], false);
+            } elseif ($result === true && (get_option('wss_yc_attention')['id'] ?? 0) === $id) {
+                delete_option('wss_yc_attention');
+            }
+            if ($result === true) {
+                delete_option('wss_yc_issue_' . $id);
+            }
+            return $result;
+        } finally {
+            delete_option('wss_yc_flight_' . $id);
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+        }
+    }
+
+
+    private function normalize_booking_id($booking_id)
+    {
+        if ($this->is_item($booking_id)) {
+            return $booking_id;
+        }
         if (is_object($booking_id) && method_exists($booking_id, 'get_id')) {
             return absint($booking_id->get_id());
         }
         if (is_object($booking_id) && isset($booking_id->ID)) {
             return absint($booking_id->ID);
         }
-        return absint($booking_id);
+        return is_numeric($booking_id) ? absint($booking_id) : 0;
     }
 
-    public function sync_booking($booking_id)
+    private function send_booking($booking_id)
     {
         $booking_id = $this->normalize_booking_id($booking_id);
         if (!$booking_id || !$this->is_enabled()) {
-            return new WP_Error('wss_wcb_yc_disabled', __( 'Синхронизация выключена.', 'wss-wcb-yandex-calendar' ));
+            return new WP_Error('wss_wcb_yc_disabled', __( __('Синхронизация выключена.', 'wss-wcb-yandex-calendar'), 'wss-wcb-yandex-calendar' ));
         }
 
+        if ($this->is_item($booking_id)) {
+            return $this->send_item($booking_id);
+        }
+        if (get_post_type($booking_id) !== 'wc_booking') {
+            return new WP_Error('yc_invalid', __('Неизвестное бронирование.', 'wss-wcb-yandex-calendar'));
+        }
         $booking = $this->get_booking($booking_id);
         if (!$booking) {
             return new WP_Error('wss_wcb_yc_booking_not_found', __( 'Бронирование не найдено.', 'wss-wcb-yandex-calendar' ));
         }
 
+        foreach (['_booking_start', '_booking_end'] as $field) {
+            $raw = (string) get_post_meta($booking_id, $field, true);
+            if (preg_match('/^\d{14}$/D', $raw)) {
+                $local = DateTimeImmutable::createFromFormat('!YmdHis', $raw, $this->event_timezone());
+                if (!$local || $local->format('YmdHis') !== $raw) {
+                    return new WP_Error('yc_time', __('Проверьте локальное время бронирования и часовой пояс.', 'wss-wcb-yandex-calendar'));
+                }
+            }
+        }
         $start_ts = $this->get_booking_start_ts($booking, $booking_id);
         if (!$this->is_current_or_future($start_ts)) {
             return new WP_Error('wss_wcb_yc_past_booking', __( 'Прошедшие бронирования не синхронизируются.', 'wss-wcb-yandex-calendar' ));
@@ -542,7 +748,7 @@ class WSS_WCB_YC_Plugin
         $order_status = $order ? $order->get_status() : '';
         $booking_status = $this->get_booking_status($booking, $booking_id);
 
-        $has_existing_event = (bool) get_post_meta($booking_id, '_wss_yandex_calendar_uid', true);
+        $has_existing_event = (bool) $this->meta($booking_id, '_wss_yandex_calendar_uid', true);
         $is_booking_cancelled = in_array($booking_status, ['cancelled', 'trash'], true);
         $is_order_active = $order && in_array($order_status, self::options()['active_statuses'], true);
 
@@ -556,94 +762,57 @@ class WSS_WCB_YC_Plugin
         }
         $event = $this->build_event_data($booking, $booking_id, $order, $cancelled);
 
+        return $this->deliver($booking_id, $event);
+    }
+
+    private function deliver($booking_id, array $event)
+    {
         $client = $this->client();
         if (is_wp_error($client)) {
             $this->log_sync_result($booking_id, $client);
             return $client;
         }
 
-        $result = $client->put_event($event['uid'], WSS_WCB_YC_ICS_Builder::build($event));
+        $fingerprint = hash('sha256', serialize([self::options()['caldav_url'], $event]));
+        if (get_option('wss_yc_overlap_' . $booking_id)) {
+            delete_option('wss_yc_overlap_' . $booking_id);
+            if ($this->meta($booking_id, '_wss_yandex_calendar_uid') &&
+                !$this->meta($booking_id, '_wss_yandex_calendar_last_error') &&
+                $this->meta($booking_id, '_wss_yc_payload') === $fingerprint) {
+                return true;
+            }
+        }
+        $result = $client->put_event(
+            $event['uid'], WSS_WCB_YC_ICS_Builder::build($event),
+            (string) $this->meta($booking_id, '_wss_yandex_calendar_etag', true),
+            (string) $this->meta($booking_id, '_wss_yandex_calendar_event_url', true)
+        );
         $this->log_sync_result($booking_id, $result);
 
         if (is_wp_error($result)) {
             return $result;
         }
 
-        update_post_meta($booking_id, '_wss_yandex_calendar_uid', $event['uid']);
-        update_post_meta($booking_id, '_wss_yandex_calendar_event_url', $result['url'] ?? '');
-        update_post_meta($booking_id, '_wss_yandex_calendar_etag', $result['etag'] ?? '');
-        update_post_meta($booking_id, '_wss_yandex_calendar_synced_at', current_time('mysql'));
-        update_post_meta($booking_id, '_wss_yandex_calendar_cancelled', $cancelled ? '1' : '0');
+        $this->save_meta($booking_id, '_wss_yandex_calendar_uid', $event['uid']);
+        $this->save_meta($booking_id, '_wss_yandex_calendar_event_url', $result['url'] ?? '');
+        $this->save_meta($booking_id, '_wss_yandex_calendar_etag', wp_slash($result['etag'] ?? ''));
+        $this->save_meta($booking_id, '_wss_yandex_calendar_synced_at', current_time('mysql'));
+        $this->save_meta($booking_id, '_wss_yc_payload', $fingerprint);
+        $this->save_meta($booking_id, '_wss_yandex_calendar_cancelled', $event['cancelled'] ? '1' : '0');
 
         return true;
     }
 
-    public function schedule_future_sync()
+    private function build_event_data($booking, $booking_id, $order, bool $cancelled): array
     {
-        if (!$this->is_pro()) {
-            return new WP_Error('wss_wcb_yc_pro_required', __( 'Первичная синхронизация будущих бронирований доступна в Pro-версии.', 'wss-wcb-yandex-calendar' ));
-        }
-
-        if (!$this->is_enabled()) {
-            return new WP_Error('wss_wcb_yc_disabled', __( 'Синхронизация выключена.', 'wss-wcb-yandex-calendar' ));
-        }
-
-        $options = self::options();
-        if (!$this->has_required_settings($options)) {
-            return new WP_Error('wss_wcb_yc_missing_settings', __( 'Заполните Email Яндекса, пароль приложения и CalDAV URL календаря.', 'wss-wcb-yandex-calendar' ));
-        }
-
-        $today_start = $this->today_start_booking_value();
-        $batch = $options['batch_size'];
-        $paged = 1;
-        $total = 0;
-
-        do {
-            $query = new WP_Query([
-                'post_type'      => 'wc_booking',
-                'post_status'    => 'any',
-                'posts_per_page' => $batch,
-                'paged'          => $paged,
-                'fields'         => 'ids',
-                'orderby'        => 'meta_value',
-                'order'          => 'ASC',
-                'meta_key'       => '_booking_start',
-                'meta_query'     => [
-                    [
-                        'key'     => '_booking_start',
-                        'value'   => $today_start,
-                        'compare' => '>=',
-                        'type'    => 'NUMERIC',
-                    ],
-                ],
-            ]);
-
-            foreach ($query->posts as $booking_id) {
-                $this->queue_booking_sync((int) $booking_id);
-                $total++;
-            }
-
-            $paged++;
-        } while ($query->max_num_pages >= $paged);
-
-        return $total;
-    }
-
-    public function sync_future_batch($offset = 0): void
-    {
-        $this->schedule_future_sync();
-    }
-
-    private function build_event_data($booking, int $booking_id, $order, bool $cancelled): array
-    {
-        $start_ts = $this->get_booking_start_ts($booking, $booking_id);
-        $end_ts   = $this->get_booking_end_ts($booking, $booking_id);
+        $start_ts = $this->is_item($booking_id) ? $booking['start'] : $this->get_booking_start_ts($booking, $booking_id);
+        $end_ts   = $this->is_item($booking_id) ? $booking['end'] : $this->get_booking_end_ts($booking, $booking_id);
         if ($end_ts <= $start_ts) {
             $end_ts = $start_ts + HOUR_IN_SECONDS;
         }
 
-        $product_name = $this->get_booking_product_name($booking, $booking_id);
-        $persons = $this->get_booking_persons_count($booking, $booking_id);
+        $product_name = $this->is_item($booking_id) ? $booking['name'] : $this->get_booking_product_name($booking, $booking_id);
+        $persons = $this->is_item($booking_id) ? $booking['qty'] : $this->get_booking_persons_count($booking, $booking_id);
         $persons_label = $this->plural_ru($persons, __( 'билет', 'wss-wcb-yandex-calendar' ), __( 'билета', 'wss-wcb-yandex-calendar' ), __( 'билетов', 'wss-wcb-yandex-calendar' ));
 
         $order_id = $order ? $order->get_id() : $this->get_booking_order_id($booking, $booking_id);
@@ -651,10 +820,10 @@ class WSS_WCB_YC_Plugin
         $customer_phone = $order ? $order->get_billing_phone() : '';
         $customer_email = $order ? $order->get_billing_email() : '';
         $order_status = $order ? wc_get_order_status_name($order->get_status()) : '';
-        $booking_status = $this->get_booking_status($booking, $booking_id);
+        $booking_status = $this->is_item($booking_id) ? ($cancelled ? 'cancelled' : 'confirmed') : $this->get_booking_status($booking, $booking_id);
 
         $admin_order_url = $order_id ? $this->get_admin_order_url($order_id) : '';
-        $admin_booking_url = admin_url('post.php?post=' . $booking_id . '&action=edit');
+        $admin_booking_url = $this->is_item($booking_id) ? $admin_order_url : admin_url('post.php?post=' . $booking_id . '&action=edit');
 
         $replacements = [
             '{booking_id}'       => (string) $booking_id,
@@ -674,10 +843,15 @@ class WSS_WCB_YC_Plugin
         ];
 
         $options = self::options();
+        foreach (self::OPTIONAL as $field => $label) {
+            if (!in_array($field, (array) $options['shared_fields'], true)) {
+                $replacements['{' . $field . '}'] = '';
+            }
+        }
         $summary = strtr($options['title_template'], $replacements);
         $description = strtr($options['description_template'], $replacements);
 
-        if ($cancelled && mb_stripos($summary, __( '[ОТМЕНЕНО]', 'wss-wcb-yandex-calendar' ), 0, 'UTF-8') === false) {
+        if ($cancelled && strpos($summary, __( '[ОТМЕНЕНО]', 'wss-wcb-yandex-calendar' )) === false) {
             $summary = __( '[ОТМЕНЕНО] ', 'wss-wcb-yandex-calendar' ) . $summary;
         }
 
@@ -896,7 +1070,7 @@ class WSS_WCB_YC_Plugin
         $query = new WP_Query([
             'post_type'      => 'wc_booking',
             'post_status'    => 'any',
-            'posts_per_page' => 200,
+            'posts_per_page' => -1,
             'fields'         => 'ids',
             'meta_query'     => [
                 'relation' => 'OR',
@@ -915,7 +1089,7 @@ class WSS_WCB_YC_Plugin
         $parent_query = new WP_Query([
             'post_type'      => 'wc_booking',
             'post_status'    => 'any',
-            'posts_per_page' => 200,
+            'posts_per_page' => -1,
             'fields'         => 'ids',
             'post_parent'    => $order_id,
         ]);
@@ -1013,9 +1187,9 @@ class WSS_WCB_YC_Plugin
         return $name;
     }
 
-    private function event_uid(int $booking_id): string
+    private function event_uid($booking_id): string
     {
-        $existing = get_post_meta($booking_id, '_wss_yandex_calendar_uid', true);
+        $existing = $this->meta($booking_id, '_wss_yandex_calendar_uid', true);
         if ($existing) {
             return sanitize_text_field($existing);
         }
@@ -1066,17 +1240,17 @@ class WSS_WCB_YC_Plugin
         return $many;
     }
 
-    private function log_sync_result(int $booking_id, $result): void
+    private function log_sync_result($booking_id, $result): void
     {
         if (is_wp_error($result)) {
-            update_post_meta($booking_id, '_wss_yandex_calendar_last_error', $result->get_error_message());
+            $this->save_meta($booking_id, '_wss_yandex_calendar_last_error', $result->get_error_message());
             if (function_exists('wc_get_logger')) {
                 wc_get_logger()->error('Yandex Calendar sync error for booking #' . $booking_id . ': ' . $result->get_error_message(), ['source' => 'wss-wcb-yandex-calendar']);
             }
             return;
         }
 
-        delete_post_meta($booking_id, '_wss_yandex_calendar_last_error');
+        $this->remove_meta($booking_id, '_wss_yandex_calendar_last_error');
         if (function_exists('wc_get_logger')) {
             wc_get_logger()->info('Yandex Calendar sync success for booking #' . $booking_id, ['source' => 'wss-wcb-yandex-calendar']);
         }

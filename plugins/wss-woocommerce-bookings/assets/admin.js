@@ -200,7 +200,7 @@
 
         document.querySelectorAll('.wss-bookings-import-form').forEach(function (form) {
             form.addEventListener('submit', function (event) {
-                if (!confirm(wp.i18n.__( "Импорт заменит текущие WSS-слоты у импортируемых товаров расписанием из WooCommerce Bookings. Продолжить?", "wss-wc-bookings" ))) {
+                if (!confirm(wp.i18n.__( "Импорт обновит расписание. Свободные интервалы, которых больше нет в расписании, будут закрыты. Продолжить?", "wss-wc-bookings" ))) {
                     event.preventDefault();
                 }
             });

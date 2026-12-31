@@ -68,9 +68,9 @@ final class WSS_WCB_YC_Updater {
 			'version'           => (string) ( $update['new_version'] ?? $this->version ),
 			'author'            => '<a href="https://website-support.ru/">WSS</a>',
 			'homepage'          => (string) ( $update['homepage'] ?? $this->homepage ),
-			'short_description' => __( 'Синхронизация WooCommerce Bookings с Яндекс.Календарём.', 'wss-wcb-yandex-calendar' ),
+			'short_description' => __( 'Синхронизация бронирований WooCommerce с Яндекс.Календарём.', 'wss-wcb-yandex-calendar' ),
 			'sections'          => array(
-				'description' => __( 'Плагин отправляет будущие бронирования WooCommerce Bookings в Яндекс.Календарь через CalDAV.', 'wss-wcb-yandex-calendar' ),
+				'description' => __( 'Плагин передаёт будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV.', 'wss-wcb-yandex-calendar' ),
 			),
 			'download_link'     => (string) ( $update['package'] ?? '' ),
 		);

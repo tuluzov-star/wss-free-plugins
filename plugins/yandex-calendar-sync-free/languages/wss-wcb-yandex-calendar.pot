@@ -10,11 +10,11 @@ msgid "Не удалось записать событие в Яндекс.Ка�
 msgstr ""
 
 #: includes/class-wss-wcb-yc-updater.php
-msgid "Синхронизация WooCommerce Bookings с Яндекс.Календарём."
+msgid "Синхронизация бронирований WooCommerce с Яндекс.Календарём."
 msgstr ""
 
 #: includes/class-wss-wcb-yc-updater.php
-msgid "Плагин отправляет будущие бронирования WooCommerce Bookings в Яндекс.Календарь через CalDAV."
+msgid "Плагин передаёт будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV."
 msgstr ""
 
 #: includes/class-wss-wcb-yc-plugin.php
@@ -54,7 +54,7 @@ msgid "Доступны первичная синхронизация, шабл�
 msgstr ""
 
 #: includes/class-wss-wcb-yc-plugin.php
-msgid "Плагин WooCommerce Bookings не обнаружен. Настройки можно сохранить, но синхронизация начнёт работать только после активации WooCommerce Bookings."
+msgid "Настройки можно сохранить. Для синхронизации активируйте WooCommerce Bookings или WSS WooCommerce Bookings."
 msgstr ""
 
 #: includes/class-wss-wcb-yc-plugin.php
@@ -270,5 +270,176 @@ msgid "Отменено"
 msgstr ""
 
 #: wss-wc-bookings-yandex-calendar.php
-msgid "Бесплатная версия: односторонняя синхронизация новых будущих бронирований WooCommerce Bookings в Яндекс.Календарь через CalDAV."
+msgid "Передаёт новые будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV."
+msgstr ""
+
+msgid "Первичная синхронизация требует Pro."
+msgstr ""
+
+msgid "Проверьте настройки календаря и включите синхронизацию."
+msgstr ""
+
+msgid "Пакет уже обрабатывается."
+msgstr ""
+
+msgid "У автора запуска больше нет прав."
+msgstr ""
+
+msgid "Обработка прервана. Проверьте очередь и продолжите."
+msgstr ""
+
+msgid "Проверка прерванных заданий выполнена."
+msgstr ""
+
+msgid "Повтор поставлен в очередь с сохранением интервала ожидания."
+msgstr ""
+
+msgid "Очередь недоступна."
+msgstr ""
+
+msgid "Диагностика синхронизации"
+msgstr ""
+
+msgid "Прервано"
+msgstr ""
+
+msgid "Выборка завершена"
+msgstr ""
+
+msgid "Отбор бронирований"
+msgstr ""
+
+msgid "Восстановить прерванные задания"
+msgstr ""
+
+msgid "Повторить"
+msgstr ""
+
+msgid "Проверка очереди календаря"
+msgstr ""
+
+msgid "Ошибки синхронизации"
+msgstr ""
+
+msgid "Повтор недоступен"
+msgstr ""
+
+msgid "Недостаточно прав"
+msgstr ""
+
+msgid "Проверьте HTTPS-адрес календаря Яндекса."
+msgstr ""
+
+msgid "Ошибка соединения с CalDAV."
+msgstr ""
+
+msgid ". Проверьте пароль приложения и права записи в календарь."
+msgstr ""
+
+msgid ". Конфликт события. Сверьте обе версии вручную."
+msgstr ""
+
+msgid ". Укажите конечный HTTPS-адрес без перенаправления."
+msgstr ""
+
+msgid "Для проверки календаря нужен XML-ответ CalDAV и PHP DOM."
+msgstr ""
+
+msgid "CalDAV не подтвердил тип ресурса. Проверьте адрес календаря."
+msgstr ""
+
+msgid "Нет сильного ETag. Сверьте событие с календарём вручную."
+msgstr ""
+
+msgid "WSS WooCommerce Bookings отключён."
+msgstr ""
+
+msgid "Позиция заказа недоступна."
+msgstr ""
+
+msgid "Проверьте товар и слот."
+msgstr ""
+
+msgid "Проверьте время слота."
+msgstr ""
+
+msgid "Прошедшее бронирование."
+msgstr ""
+
+msgid "Неактивный заказ."
+msgstr ""
+
+msgid "Для отмены требуется Pro."
+msgstr ""
+
+msgid "Имя"
+msgstr ""
+
+msgid "Телефон"
+msgstr ""
+
+msgid "Электронная почта"
+msgstr ""
+
+msgid "Ссылка на заказ"
+msgstr ""
+
+msgid "Ссылка на бронирование"
+msgstr ""
+
+msgid "Проверьте значения полей."
+msgstr ""
+
+msgid "Укажите HTTPS-адрес календаря Яндекса."
+msgstr ""
+
+msgid "Укажите часовой пояс, например Europe/Moscow."
+msgstr ""
+
+msgid "Оставьте пустым, чтобы не менять"
+msgstr ""
+
+msgid "Дополнительные данные"
+msgstr ""
+
+msgid "Поля отправляются только при наличии метки в шаблоне и вашего разрешения. Проверьте доступ к календарю и ранее переданные события."
+msgstr ""
+
+msgid "Удалить только связь booking → Yandex UID? События в Яндекс.Календаре не будут удалены."
+msgstr ""
+
+msgid "Очередь недоступна. Повторите синхронизацию."
+msgstr ""
+
+msgid "Не удалось назначить задачу. Проверьте очередь."
+msgstr ""
+
+msgid "Событие уже обрабатывается."
+msgstr ""
+
+msgid "Ожидается повторная отправка."
+msgstr ""
+
+msgid "Бронирование #"
+msgstr ""
+
+msgid " Автоматические повторы остановлены. Проверьте очередь и повторите вручную."
+msgstr ""
+
+msgid "Проверьте локальное время бронирования и часовой пояс."
+msgstr ""
+
+msgid "Бронирование #{booking_id}\n{product_name}\n{start_datetime} — {end_datetime}\n{persons} {persons_label}"
+msgstr ""
+
+msgid "Задание прервано. Проверьте бронирование."
+msgstr ""
+
+msgid "Неизвестное бронирование."
+msgstr ""
+
+msgid "Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике."
+msgstr ""
+
+msgid "Настройки сохранены. Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике."
 msgstr ""

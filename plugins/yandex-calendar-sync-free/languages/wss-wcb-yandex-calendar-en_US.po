@@ -10,12 +10,12 @@ msgid "Не удалось записать событие в Яндекс.Ка�
 msgstr "Could not write the event to Yandex Calendar. Status %d. Response: %s"
 
 #: includes/class-wss-wcb-yc-updater.php
-msgid "Синхронизация WooCommerce Bookings с Яндекс.Календарём."
-msgstr "WooCommerce Bookings synchronization with Yandex Calendar."
+msgid "Синхронизация бронирований WooCommerce с Яндекс.Календарём."
+msgstr "Sync WooCommerce reservations with Yandex Calendar."
 
 #: includes/class-wss-wcb-yc-updater.php
-msgid "Плагин отправляет будущие бронирования WooCommerce Bookings в Яндекс.Календарь через CalDAV."
-msgstr "Sends future WooCommerce Bookings reservations to Yandex Calendar via CalDAV."
+msgid "Плагин передаёт будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV."
+msgstr "Sends future reservations from WooCommerce Bookings and WSS WooCommerce Bookings to Yandex Calendar via CalDAV."
 
 #: includes/class-wss-wcb-yc-plugin.php
 msgid "Экскурсия: {product_name} — {persons} {persons_label} — заказ #{order_id}"
@@ -54,8 +54,8 @@ msgid "Доступны первичная синхронизация, шабл�
 msgstr "Initial synchronization, templates, status settings and cancellation handling are available."
 
 #: includes/class-wss-wcb-yc-plugin.php
-msgid "Плагин WooCommerce Bookings не обнаружен. Настройки можно сохранить, но синхронизация начнёт работать только после активации WooCommerce Bookings."
-msgstr "WooCommerce Bookings was not found. You can save settings, but synchronization requires WooCommerce Bookings to be active."
+msgid "Настройки можно сохранить. Для синхронизации активируйте WooCommerce Bookings или WSS WooCommerce Bookings."
+msgstr "You can save the settings. Activate WooCommerce Bookings or WSS WooCommerce Bookings to start synchronizing."
 
 #: includes/class-wss-wcb-yc-plugin.php
 msgid "Синхронизация"
@@ -270,5 +270,176 @@ msgid "Отменено"
 msgstr "Cancelled"
 
 #: wss-wc-bookings-yandex-calendar.php
-msgid "Бесплатная версия: односторонняя синхронизация новых будущих бронирований WooCommerce Bookings в Яндекс.Календарь через CalDAV."
-msgstr "Free edition: one-way synchronization of new future WooCommerce Bookings reservations to Yandex Calendar via CalDAV."
+msgid "Передаёт новые будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV."
+msgstr "Sends new future reservations from WooCommerce Bookings and WSS WooCommerce Bookings to Yandex Calendar via CalDAV."
+
+msgid "Первичная синхронизация требует Pro."
+msgstr "Initial sync requires Pro."
+
+msgid "Проверьте настройки календаря и включите синхронизацию."
+msgstr "Check calendar settings and enable synchronization."
+
+msgid "Пакет уже обрабатывается."
+msgstr "A batch is already running."
+
+msgid "У автора запуска больше нет прав."
+msgstr "Batch owner no longer has permission."
+
+msgid "Обработка прервана. Проверьте очередь и продолжите."
+msgstr "Batch interrupted. Review the queue and resume."
+
+msgid "Проверка прерванных заданий выполнена."
+msgstr "Queue recovery checked."
+
+msgid "Повтор поставлен в очередь с сохранением интервала ожидания."
+msgstr "Retry queued. Existing backoff is preserved."
+
+msgid "Очередь недоступна."
+msgstr "Queue unavailable."
+
+msgid "Диагностика синхронизации"
+msgstr "Synchronization diagnostics"
+
+msgid "Прервано"
+msgstr "Interrupted"
+
+msgid "Выборка завершена"
+msgstr "Selection complete"
+
+msgid "Отбор бронирований"
+msgstr "Selecting bookings"
+
+msgid "Восстановить прерванные задания"
+msgstr "Recover interrupted jobs"
+
+msgid "Повторить"
+msgstr "Retry"
+
+msgid "Проверка очереди календаря"
+msgstr "Calendar queue check"
+
+msgid "Ошибки синхронизации"
+msgstr "Synchronization errors"
+
+msgid "Повтор недоступен"
+msgstr "Retry unavailable"
+
+msgid "Недостаточно прав"
+msgstr "Insufficient permissions"
+
+msgid "Проверьте HTTPS-адрес календаря Яндекса."
+msgstr "Check the Yandex Calendar HTTPS address."
+
+msgid "Ошибка соединения с CalDAV."
+msgstr "CalDAV connection failed."
+
+msgid ". Проверьте пароль приложения и права записи в календарь."
+msgstr ". Check the app password and calendar write permissions."
+
+msgid ". Конфликт события. Сверьте обе версии вручную."
+msgstr ". Event conflict. Review both versions manually."
+
+msgid ". Укажите конечный HTTPS-адрес без перенаправления."
+msgstr ". Use the final HTTPS address without redirects."
+
+msgid "Для проверки календаря нужен XML-ответ CalDAV и PHP DOM."
+msgstr "Calendar verification requires a CalDAV XML response and PHP DOM."
+
+msgid "CalDAV не подтвердил тип ресурса. Проверьте адрес календаря."
+msgstr "CalDAV did not confirm the resource type. Check the calendar address."
+
+msgid "Нет сильного ETag. Сверьте событие с календарём вручную."
+msgstr "No strong ETag. Compare the event with the calendar manually."
+
+msgid "WSS WooCommerce Bookings отключён."
+msgstr "WSS WooCommerce Bookings is inactive."
+
+msgid "Позиция заказа недоступна."
+msgstr "Order item unavailable."
+
+msgid "Проверьте товар и слот."
+msgstr "Check the product and slot."
+
+msgid "Проверьте время слота."
+msgstr "Invalid slot time."
+
+msgid "Прошедшее бронирование."
+msgstr "Past booking."
+
+msgid "Неактивный заказ."
+msgstr "Inactive order."
+
+msgid "Для отмены требуется Pro."
+msgstr "Cancellation requires Pro."
+
+msgid "Имя"
+msgstr "Name"
+
+msgid "Телефон"
+msgstr "Phone"
+
+msgid "Электронная почта"
+msgstr "Email"
+
+msgid "Ссылка на заказ"
+msgstr "Order link"
+
+msgid "Ссылка на бронирование"
+msgstr "Booking link"
+
+msgid "Проверьте значения полей."
+msgstr "Check the field values."
+
+msgid "Укажите HTTPS-адрес календаря Яндекса."
+msgstr "Enter the Yandex Calendar HTTPS address."
+
+msgid "Укажите часовой пояс, например Europe/Moscow."
+msgstr "Enter a time zone such as Europe/Moscow."
+
+msgid "Оставьте пустым, чтобы не менять"
+msgstr "Leave blank to keep the current password"
+
+msgid "Дополнительные данные"
+msgstr "Optional data"
+
+msgid "Поля отправляются только при наличии метки в шаблоне и вашего разрешения. Проверьте доступ к календарю и ранее переданные события."
+msgstr "A field is sent only if its placeholder is present and you allow it. Review calendar access and previously sent events."
+
+msgid "Удалить только связь booking → Yandex UID? События в Яндекс.Календаре не будут удалены."
+msgstr "Remove WooCommerce booking links only? Events in Yandex Calendar will remain."
+
+msgid "Очередь недоступна. Повторите синхронизацию."
+msgstr "Queue unavailable. Start synchronization again."
+
+msgid "Не удалось назначить задачу. Проверьте очередь."
+msgstr "Could not schedule a job. Check the queue."
+
+msgid "Событие уже обрабатывается."
+msgstr "This event is already being processed."
+
+msgid "Ожидается повторная отправка."
+msgstr "A retry is pending."
+
+msgid "Бронирование #"
+msgstr "Booking #"
+
+msgid " Автоматические повторы остановлены. Проверьте очередь и повторите вручную."
+msgstr " Automatic retries stopped. Check the queue and retry manually."
+
+msgid "Проверьте локальное время бронирования и часовой пояс."
+msgstr "Check the local booking time and time zone."
+
+msgid "Бронирование #{booking_id}\n{product_name}\n{start_datetime} — {end_datetime}\n{persons} {persons_label}"
+msgstr "Booking #{booking_id}\n{product_name}\n{start_datetime} — {end_datetime}\n{persons} {persons_label}"
+
+msgid "Задание прервано. Проверьте бронирование."
+msgstr "Worker interrupted. Check the booking."
+
+msgid "Неизвестное бронирование."
+msgstr "Unknown booking."
+
+msgid "Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике."
+msgstr "Selected %d for synchronization. Check progress in diagnostics."
+
+msgid "Настройки сохранены. Отобрано для синхронизации %d. Проверьте состояние выборки в диагностике."
+msgstr "Settings saved. Selected %d for synchronization. Check progress in diagnostics."

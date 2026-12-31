@@ -15,7 +15,6 @@ class WSS_WCB_YC_ICS_Builder
             'VERSION:2.0',
             'PRODID:-//WSS//WooCommerce Bookings Yandex Calendar//RU',
             'CALSCALE:GREGORIAN',
-            'METHOD:PUBLISH',
             'X-WR-TIMEZONE:' . $tzid,
             'BEGIN:VEVENT',
             'UID:' . self::escape_text($event['uid']),
@@ -26,8 +25,8 @@ class WSS_WCB_YC_ICS_Builder
             'DTEND;TZID=' . $tzid . ':' . self::format_local((int) $event['end_ts'], $tzid),
             'SUMMARY:' . self::escape_text($event['summary']),
             'DESCRIPTION:' . self::escape_text($event['description']),
-            'STATUS:CONFIRMED',
-            'TRANSP:OPAQUE',
+            !empty($event['cancelled']) ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED',
+            !empty($event['cancelled']) ? 'TRANSP:TRANSPARENT' : 'TRANSP:OPAQUE',
         ];
 
         if (!empty($event['cancelled'])) {
@@ -86,30 +85,19 @@ class WSS_WCB_YC_ICS_Builder
 
     private static function fold_line(string $line): string
     {
-        if (strlen($line) <= 72) {
-            return $line;
-        }
-
-        $chunks = [];
-        $current = $line;
-
-        while (strlen($current) > 72) {
-            if (function_exists('mb_substr') && function_exists('mb_strlen')) {
-                $part = mb_substr($current, 0, 72, 'UTF-8');
-                $chunks[] = $part;
-                $current = mb_substr($current, mb_strlen($part, 'UTF-8'), null, 'UTF-8');
-            } else {
-                $part = substr($current, 0, 72);
-                $chunks[] = $part;
-                $current = substr($current, 72);
+        $parts = [];
+        $limit = 75;
+        while (strlen($line) > $limit) {
+            $cut = $limit;
+            while ($cut > 0 && (ord($line[$cut]) & 0xC0) === 0x80) {
+                --$cut;
             }
+            $cut = $cut ?: $limit;
+            $parts[] = substr($line, 0, $cut);
+            $line = substr($line, $cut);
+            $limit = 74; // Continuation begins with a space.
         }
-
-        if ($current !== '') {
-            $chunks[] = $current;
-        }
-
-        return implode("\r\n ", $chunks);
+        $parts[] = $line;
+        return implode("\r\n ", $parts);
     }
 }
-
