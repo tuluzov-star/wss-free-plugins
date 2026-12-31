@@ -18,10 +18,13 @@ This repository contains public Free/Lite source code only. Commercial Pro editi
 | WSS Yandex Calendar for WooCommerce Bookings | Booking-to-calendar synchronization integration | [`plugins/yandex-calendar-sync-free`](plugins/yandex-calendar-sync-free) | https://website-support.ru/plugins/yandex-calendar-for-woocommerce-bookings/ |
 | WSS WooCommerce Bookings | Custom booking functionality for WooCommerce | [`plugins/wss-woocommerce-bookings`](plugins/wss-woocommerce-bookings) | https://website-support.ru/plugins/wss-woocommerce-bookings/ |
 | WSS Woo Catalog Loader | Infinite Scroll, Load More and AJAX pagination for classic WooCommerce product archives | [`plugins/wss-woo-catalog-loader`](plugins/wss-woo-catalog-loader) | https://website-support.ru/plugins/wss-woo-catalog-loader/ |
+| WSS Woo AJAX Search | Live WooCommerce product search by name or SKU | [`plugins/wss-woo-ajax-search`](plugins/wss-woo-ajax-search) | https://website-support.ru/plugins/wss-woo-ajax-search/ |
+| WSS Catalog Audit | Review product information, variations and images in WooCommerce | [`plugins/wss-catalog-audit`](plugins/wss-catalog-audit) | https://website-support.ru/plugins/wss-catalog-audit/ |
+| WSS Weight Products | Sell simple and variable products by weight and number of packs | [`plugins/wss-weight-products`](plugins/wss-weight-products) | https://website-support.ru/plugins/wss-weight-products/ |
 
 ## See the plugins in action
 
-The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) presents six focused examples. The demos use fictional/sample data and are not a live customer store.
+The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) presents nine focused examples. The demos use fictional/sample data and are not a live customer store.
 
 | Demo | What to explore | Mode |
 | --- | --- | --- |
@@ -31,6 +34,9 @@ The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.
 | [Order Status Colors](https://demo.tuluzov.com/order-status-colors/) | Status highlighting in a fictional order queue | Safe admin-style preview |
 | [Yandex Calendar Sync](https://demo.tuluzov.com/calendar-sync/) | Create, reschedule and cancel a sample calendar event | Interactive CalDAV sandbox |
 | [Catalog Loader](https://demo.tuluzov.com/catalog-loader/) | Infinite scroll, Load More and AJAX pagination | Interactive WooCommerce catalog |
+| [WSS Woo AJAX Search](https://demo.tuluzov.com/woo-ajax-search/) | Try product suggestions and SKU matching | Live catalog search |
+| [WSS Catalog Audit](https://demo.tuluzov.com/catalog-audit/) | Inspect a report for 100 fictional products | Read-only sample |
+| [WSS Weight Products](https://demo.tuluzov.com/weight-products/) | Adjust kilograms per pack and the number of packs | Interactive calculator |
 
 **Compatibility note:** Yandex Calendar Sync integrates with the *official WooCommerce Bookings extension*. The interactive tour booking demo uses the separate *WSS WooCommerce Bookings* plugin. Tour bookings on the demo site should not be interpreted as live Yandex Calendar synchronization.
 

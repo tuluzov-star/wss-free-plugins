@@ -1,0 +1,137 @@
+msgid ""
+msgstr "Project-Id-Version: WSS Weight Products 1.0.0\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+#: includes/ProductForm.php:85
+#, php-format
+msgid "%s kg in stock"
+msgstr ""
+
+#: includes/ProductForm.php:154
+#, php-format
+msgid "Allowed weight: %1$s–%2$s kg, step %3$s kg."
+msgstr ""
+
+#: includes/Cart.php:68 includes/ProductForm.php:130
+msgid "Check the weight, step and quantity."
+msgstr ""
+
+#: includes/ProductForm.php:131
+msgid "Choose a variation to see the total."
+msgstr ""
+
+#: includes/ProductForm.php:50
+msgid "Choose weight"
+msgstr ""
+
+#: includes/ProductForm.php:49
+#, php-format
+msgid "Choose weight for %s"
+msgstr ""
+
+#: includes/ProductEditor.php:43
+msgid "Custom field label"
+msgstr ""
+
+#: includes/ProductForm.php:146
+msgid "Decrease weight"
+msgstr ""
+
+#: includes/ProductEditor.php:37
+msgid "Enter regular and sale prices per kg. All variations inherit these weight limits."
+msgstr ""
+
+#: includes/ProductForm.php:116
+msgid "Enter weight"
+msgstr ""
+
+#: includes/ProductForm.php:150
+msgid "Increase weight"
+msgstr ""
+
+#: includes/ProductForm.php:167
+msgid "Item total"
+msgstr ""
+
+#: includes/ProductEditor.php:41
+msgid "Maximum (kg)"
+msgstr ""
+
+#: includes/ProductEditor.php:40
+msgid "Minimum (kg)"
+msgstr ""
+
+#: includes/ProductEditor.php:19
+msgid "Per kg"
+msgstr ""
+
+#: includes/ProductEditor.php:14 includes/ProductEditor.php:36
+msgid "Price by weight"
+msgstr ""
+
+#: includes/ProductForm.php:91
+msgid "Quantity"
+msgstr ""
+
+#: includes/Cart.php:207
+msgid "Rate"
+msgstr ""
+
+#: includes/ProductEditor.php:56
+msgid "Required when managing stock. Set stock and thresholds in whole grams first (2.5 kg = 2500). This checkbox does not convert stock."
+msgstr ""
+
+#: wss-weight-products.php:4
+msgid "Sell products by weight in WooCommerce. Choose kilograms per item and keep quantities in pieces."
+msgstr ""
+
+#: includes/ProductEditor.php:42
+msgid "Step (kg)"
+msgstr ""
+
+#: includes/ProductEditor.php:55
+msgid "Stock in grams"
+msgstr ""
+
+#: includes/Orders.php:32
+msgid "The price changed. Refresh your cart before checking out."
+msgstr ""
+
+#: includes/Cart.php:162
+msgid "The weight options changed. Remove this item and select it again."
+msgstr ""
+
+#: includes/Cart.php:75
+msgid "There is not enough stock for the selected total weight."
+msgstr ""
+
+#: includes/Cart.php:205
+msgid "Total weight"
+msgstr ""
+
+#: includes/Plugin.php:45
+msgid "WSS Weight Products is paused. Disable the previous Weight Products edition or Measurement Price Calculator before using WSS."
+msgstr ""
+
+#: includes/Plugin.php:46
+msgid "WSS Weight Products requires WooCommerce."
+msgstr ""
+
+#: includes/Cart.php:202 includes/Orders.php:38
+msgid "Weight"
+msgstr ""
+
+#: includes/ProductEditor.php:85
+msgid "Weight purchases are paused until stock in grams is confirmed."
+msgstr ""
+
+#: includes/Cart.php:72 includes/ProductForm.php:79
+msgid "Weight purchases are temporarily unavailable."
+msgstr ""
+
+#: includes/ProductEditor.php:81
+msgid "Weight settings were not saved. Use positive values with minimum ≤ maximum and up to six decimal places, or three for stock in grams."
+msgstr ""
+
+#: includes/Cart.php:192 includes/Cart.php:201 includes/ProductForm.php:36 includes/ProductForm.php:115 includes/Orders.php:39
+msgid "kg"
+msgstr ""

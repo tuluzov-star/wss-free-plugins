@@ -1,0 +1,878 @@
+msgid ""
+msgstr "Project-Id-Version: WSS Woo AJAX Search 1.1.1\nLanguage: ru_RU\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid " In stock only"
+msgstr " Только в наличии"
+
+msgid ". Posts processed: "
+msgstr ". Обработано записей: "
+
+msgid ". Test the WSS shortcode on a separate page before changing the header and deactivating the previous plugin."
+msgstr "обслуживает старый плагин. Новый поиск не заменяет его автоматически. Сначала проверьте новый шорткод на тестовой странице, затем меняйте форму в шапке и только после этого выключайте старый модуль."
+
+msgid ". The next search recreates them. Other media remain untouched."
+msgstr ". Следующий поиск создаст их заново; остальные медиафайлы не затрагиваются."
+
+msgid ". The theme remains unchanged."
+msgstr ". Изменения применяются без изменения темы."
+
+msgid "A model ranks ahead of accessories for that model. Products are retained. Enter 0 to disable this rule."
+msgstr "Например, по запросу «Эльбрус» палатка будет выше футпринта «для Эльбрус». Не исключает товары. Значение 0 отключает правило."
+
+msgid "AJAX delay"
+msgstr "Задержка AJAX"
+
+msgid "Access denied"
+msgstr "Недостаточно прав"
+
+msgid "Active filters: %d"
+msgstr "Активных фильтров: %d"
+
+msgid "Add search to your site"
+msgstr "Подключение к сайту"
+
+msgid "Add to cart / choose variation"
+msgstr "Кнопка покупки / выбора вариации"
+
+msgid "All matching categories"
+msgstr "Все найденные категории"
+
+msgid "Analytics"
+msgstr "Аналитика"
+
+msgid "Analytics are off."
+msgstr "Статистика отключена."
+
+msgid "Analytics retention in days"
+msgstr "Срок хранения аналитики, дней"
+
+msgid "Appearance saved for the selected profile."
+msgstr "Оформление сохранено для выбранного профиля."
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Apply filters"
+msgstr "Применить фильтры"
+
+msgid "Availability"
+msgstr "Наличие"
+
+msgid "Banner image"
+msgstr "Изображение баннера"
+
+msgid "Banner text"
+msgstr "Текст баннера"
+
+msgid "Banner title"
+msgstr "Заголовок баннера"
+
+msgid "Bordeaux and gold"
+msgstr "Бордо и золото"
+
+msgid "Build dictionary"
+msgstr "Построить словарь"
+
+msgid "Buttons"
+msgstr "Кнопки"
+
+msgid "Candidates per query"
+msgstr "Кандидатов на запрос"
+
+msgid "Card mode"
+msgstr "Режим карточек"
+
+msgid "Card source"
+msgstr "Источник карточек"
+
+msgid "Cards and results"
+msgstr "Карточки и выдача"
+
+msgid "Catalog search"
+msgstr "Поиск в каталоге"
+
+msgid "Catalog with sidebar filters and sorting controls"
+msgstr "Каталог: боковые фильтры + панель сортировки"
+
+msgid "Categories"
+msgstr "Категории"
+
+msgid "Categories and “All results” link"
+msgstr "Категории и ссылка «Все результаты»"
+
+msgid "Category"
+msgstr "Категория"
+
+msgid "Category match weight"
+msgstr "Вес совпадения категории"
+
+msgid "Check and resume queue"
+msgstr "Проверить и возобновить очередь"
+
+msgid "Check cache freshness on access"
+msgstr "Проверять актуальность кеша при посещении"
+
+msgid "Choose post types. By default only WooCommerce products are searched."
+msgstr "Выберите типы записей. По умолчанию поиск работает по товарам WooCommerce."
+
+msgid "Classic"
+msgstr "Классический (как сейчас)"
+
+msgid "Cleanup runs through WP-Cron"
+msgstr "Удаление выполняется по WP-Cron"
+
+msgid "Clear all statistics"
+msgstr "Очистить всю статистику"
+
+msgid "Clear button background"
+msgstr "Фон крестика"
+
+msgid "Clear icon"
+msgstr "Крестик"
+
+msgid "Clear search"
+msgstr "Очистить поиск"
+
+msgid "Clear thumbnail cache"
+msgstr "Очистить кеш миниатюр"
+
+msgid "Clicks"
+msgstr "Переходов"
+
+msgid "Color preset"
+msgstr "Цветовой пресет"
+
+msgid "Colors"
+msgstr "Цвета поиска"
+
+msgid "Configure the default search in"
+msgstr "Настройки основного поиска находятся в"
+
+msgid "Correct Russian / English keyboard layout"
+msgstr "Исправлять русскую / английскую раскладку"
+
+msgid "Could not write the dictionary to MySQL"
+msgstr "Ошибка записи словаря в MySQL"
+
+msgid "Create profile"
+msgstr "Создать экземпляр"
+
+msgid "Current page %d"
+msgstr "Текущая страница %d"
+
+msgid "Custom WSS cards"
+msgstr "Собственные карточки WSS"
+
+msgid "Custom fields (meta keys)"
+msgstr "Произвольные поля (meta keys)"
+
+msgid "Default search"
+msgstr "Основной поиск"
+
+msgid "Delete WSS-generated files in"
+msgstr "Принудительно удалить созданные WSS файлы из"
+
+msgid "Delete this profile"
+msgstr "Удалить этот экземпляр"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Desktop columns"
+msgstr "Колонок на десктопе"
+
+msgid "Did you mean"
+msgstr "Возможно, вы имели в виду:"
+
+msgid "Did you mean %s?"
+msgstr "Возможно, вы имели в виду: %s"
+
+msgid "Display settings"
+msgstr "Как показывать найденное"
+
+msgid "Download JSON"
+msgstr "Скачать JSON"
+
+msgid "Dropdown"
+msgstr "Выпадающий список"
+
+msgid "Dropdown background"
+msgstr "Фон списка"
+
+msgid "Dropdown border"
+msgstr "Рамка списка"
+
+msgid "Edit in"
+msgstr "Изменяется в"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Enable analytics under Smart search."
+msgstr "Включить её можно в разделе «Умный поиск»."
+
+msgid "Enter a search term to see results."
+msgstr "Введите поисковый запрос, чтобы увидеть результаты."
+
+msgid "Enter up to five public keys separated by commas. Exclude fields containing personal data."
+msgstr "Не более пяти публичных ключей через запятую. Не добавляйте поля с персональными данными."
+
+msgid "Every 24 hours"
+msgstr "Каждые 24 часа"
+
+msgid "Every 30 days"
+msgstr "Раз в 30 дней"
+
+msgid "Every 7 days"
+msgstr "Раз в 7 дней"
+
+msgid "Exact SKU weight"
+msgstr "Вес точного SKU"
+
+msgid "Exact title weight"
+msgstr "Вес точного названия"
+
+msgid "Export and import settings"
+msgstr "Экспорт и импорт настроек"
+
+msgid "Field background"
+msgstr "Фон поля"
+
+msgid "Field border"
+msgstr "Рамка поля"
+
+msgid "Field placeholder"
+msgstr "Подсказка поля:"
+
+msgid "Field text"
+msgstr "Текст поля"
+
+msgid "Filter results"
+msgstr "Фильтры результатов"
+
+msgid "Filters"
+msgstr "Фильтры"
+
+msgid "Focus border"
+msgstr "Рамка при фокусе"
+
+msgid "For example, “Product” or “Page”"
+msgstr "Например: «Товар» или «Страница»"
+
+msgid "From "
+msgstr "от "
+
+msgid "Full description"
+msgstr "Полное описание"
+
+msgid "Full description weight"
+msgstr "Вес полного описания"
+
+msgid "Full-screen results on mobile devices"
+msgstr "Развернуть результаты на весь экран смартфона"
+
+msgid "Generate and cache smaller images for search results"
+msgstr "Создавать и кешировать небольшие изображения для результатов поиска"
+
+msgid "HTTPS image source for a staging site with an incomplete media library"
+msgstr "Исходный сайт изображений, HTTPS (только для копии с неперенесённой медиатекой)"
+
+msgid "Hidden and unpublished products are always excluded"
+msgstr "Скрытые и неопубликованные товары исключаются в любом случае"
+
+msgid "Highest price first"
+msgstr "Сначала дороже"
+
+msgid "Hover background"
+msgstr "Фон при наведении"
+
+msgid "ID in Latin characters"
+msgstr "ID латиницей:"
+
+msgid "If a thumbnail is missing or stale, the next request fetches its source and resizes it to 100 or 300 px. A failed refresh retains the cached copy. Leave this off on production sites."
+msgstr "Если кеш отсутствует или просрочен, при следующем показе миниатюры источник заново загружается и изображение уменьшается до 100/300 px. При ошибке старый кеш сохраняется. Для боевого сайта оставьте функцию выключенной."
+
+msgid "Image unavailable"
+msgstr "Изображение недоступно"
+
+msgid "Import overwrites your current search settings. Export a backup first."
+msgstr "Импорт перезаписывает текущие конфигурации поиска. Предварительно экспортируйте их."
+
+msgid "Import settings"
+msgstr "Импортировать настройки"
+
+msgid "Important"
+msgstr "Важно:"
+
+msgid "In stock"
+msgstr "В наличии"
+
+msgid "In-stock bonus"
+msgstr "Бонус за наличие"
+
+msgid "In-stock products only"
+msgstr "Только товары в наличии"
+
+msgid "Include products from categories matching the query"
+msgstr "Добавляет товары из категорий, название которых совпадает с запросом"
+
+msgid "Indexing error"
+msgstr "Ошибка индексации"
+
+msgid "Indexing in the background"
+msgstr "Выполняется фоновая индексация"
+
+msgid "Input field"
+msgstr "Поле ввода"
+
+msgid "Insert the shortcode into a Shortcode block, template or widget."
+msgstr "Вставьте шорткод в блок «Шорткод», шаблон или виджет:"
+
+msgid "Installation"
+msgstr "Установка на сайт"
+
+msgid "Insufficient permissions."
+msgstr "Недостаточно прав."
+
+msgid "Interface text"
+msgstr "Тексты интерфейса"
+
+msgid "Invalid JSON format."
+msgstr "Неверный формат JSON."
+
+msgid "Invalid file."
+msgstr "Некорректный файл."
+
+msgid "Invalid upload."
+msgstr "Некорректная загрузка."
+
+msgid "Keep lower than the exact model weights"
+msgstr "Не должен вытеснять точные модели"
+
+msgid "Large catalogs may have additional matches outside the candidate limit"
+msgstr "При большом каталоге часть совпадений может не попасть в выдачу"
+
+msgid "Layouts and styles"
+msgstr "Макеты и стили"
+
+msgid "Leave the selection empty to search the entire catalog. Selected categories include their descendants."
+msgstr "Не выбирайте категории, чтобы искать по всему ассортименту. Выбранные категории ограничивают поиск по товарам, включая дочерние категории."
+
+msgid "Limit WooCommerce categories"
+msgstr "Ограничение категорий WooCommerce"
+
+msgid "Live search for WooCommerce products and WordPress content."
+msgstr "Живой поиск по товарам WooCommerce и материалам WordPress."
+
+msgid "Local spelling dictionary"
+msgstr "Словарь опечаток (без внешнего сервера)"
+
+msgid "Lowest price first"
+msgstr "Сначала дешевле"
+
+msgid "Match common Russian word endings"
+msgstr "Мягкая нормализация русских окончаний"
+
+msgid "Match part of a WooCommerce SKU"
+msgstr "Поиск по частичному совпадению артикула WooCommerce"
+
+msgid "Match the entire phrase"
+msgstr "Искать фразу целиком"
+
+msgid "Match the width to your theme container. The results fit the screen."
+msgstr "Ширина не превысит экран; настройте под контейнер активной темы."
+
+msgid "Matching content"
+msgstr "Найденные материалы"
+
+msgid "Maximum price"
+msgstr "Максимальная цена"
+
+msgid "Maximum results width in px"
+msgstr "Максимальная ширина выдачи, px"
+
+msgid "Minimum characters"
+msgstr "Минимум символов"
+
+msgid "Minimum characters: %d"
+msgstr "Минимум символов: %d"
+
+msgid "Minimum price"
+msgstr "Минимальная цена"
+
+msgid "Name"
+msgstr "По названию"
+
+msgid "Name / title"
+msgstr "Название / заголовок"
+
+msgid "New AJAX requests use your saved settings. Refresh the browser after saving."
+msgstr "Настройки применяются к новым AJAX-запросам. Обновите страницу браузера после сохранения."
+
+msgid "New input cancels pending requests. On large catalogs only search the custom fields you need."
+msgstr "Запросы отменяются при новом вводе. При большом каталоге не включайте без необходимости поиск по множеству meta-полей."
+
+msgid "Newest first"
+msgstr "Сначала новые"
+
+msgid "Next page"
+msgstr "Следующая страница"
+
+msgid "No matches"
+msgstr "Если ничего не найдено"
+
+msgid "No matches. Try a different query or adjust your filters."
+msgstr "По этому запросу ничего не найдено. Попробуйте изменить поисковую фразу или фильтры."
+
+msgid "No product categories found."
+msgstr "Категории товаров не обнаружены."
+
+msgid "No results"
+msgstr "Без результатов"
+
+msgid "No results found"
+msgstr "Ничего не найдено"
+
+msgid "Not built yet"
+msgstr "Ещё не построен"
+
+msgid "Number of results"
+msgstr "Количество результатов"
+
+msgid "One group per line, separated by commas. For example, “bicycle, bike”. Each query has up to seven variants."
+msgstr "Одна группа в строке; слова разделяются запятой. Например: «двухместная, 2-местная». Расширение ограничено семью вариантами запроса."
+
+msgid "Only the first matches are shown. Refine your search."
+msgstr "Выдача ограничена первыми совпадениями; уточните запрос."
+
+msgid "Open profile"
+msgstr "Открыть профиль"
+
+msgid "Open search results in a new tab"
+msgstr "Открыть результаты поиска в новой вкладке"
+
+msgid "Optional. Use an HTTPS image from this site only."
+msgstr "Только HTTPS-изображение с этого сайта. Можно оставить пустым."
+
+msgid "Out of stock"
+msgstr "Нет в наличии"
+
+msgid "Page %d"
+msgstr "Страница %d"
+
+msgid "Page layout"
+msgstr "Макет страницы"
+
+msgid "Penalty for “for” or “для” context"
+msgstr "Штраф за контекст «для / for»"
+
+msgid "Performance and limits"
+msgstr "Скорость и ограничения"
+
+msgid "Placeholder"
+msgstr "Подсказка (placeholder)"
+
+msgid "Post types"
+msgstr "Типы записей"
+
+msgid "Press Enter or use the search button to open the results page."
+msgstr "Кнопка поиска и Enter открывают страницу результатов."
+
+msgid "Preview"
+msgstr "Предпросмотр:"
+
+msgid "Preview results"
+msgstr "Результатов в подсказках:"
+
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+msgid "Price"
+msgstr "Цена"
+
+msgid "Price including discounts"
+msgstr "Цена (включая скидку)"
+
+msgid "Product SKU"
+msgstr "Артикул товара (SKU)"
+
+msgid "Product category names"
+msgstr "Названия категорий товаров"
+
+msgid "Product image"
+msgstr "Фотография товара"
+
+msgid "Product name"
+msgstr "Название товара"
+
+msgid "Product search"
+msgstr "Поиск товаров"
+
+msgid "Products found"
+msgstr "Найдено товаров:"
+
+msgid "Profile"
+msgstr "Экземпляр"
+
+msgid "Profile appearance"
+msgstr "Оформление по профилям"
+
+msgid "Profile name"
+msgstr "Название:"
+
+msgid "Profile not found."
+msgstr "Профиль не найден."
+
+msgid "Profiles"
+msgstr "Экземпляры"
+
+msgid "Promotional banner"
+msgstr "Промо-баннер"
+
+msgid "Query"
+msgstr "Запрос"
+
+msgid "REST API example"
+msgstr "Пример REST API:"
+
+msgid "Rating"
+msgstr "Рейтинг"
+
+msgid "Ready"
+msgstr "Готов"
+
+msgid "Rebuild dictionary"
+msgstr "Перестроить словарь"
+
+msgid "Relevance"
+msgstr "По релевантности"
+
+msgid "Reset filters"
+msgstr "Сбросить фильтры"
+
+msgid "Restrict search to these categories"
+msgstr "Ограничить поиск категориями"
+
+msgid "Result appearance"
+msgstr "Оформление результатов"
+
+msgid "Result cards"
+msgstr "Карточки результатов"
+
+msgid "Result filters"
+msgstr "Фильтры:"
+
+msgid "Result pages"
+msgstr "Страницы результатов"
+
+msgid "Results"
+msgstr "Вид результатов"
+
+msgid "Results found"
+msgstr "Найдено результатов:"
+
+msgid "Results per page"
+msgstr "Результатов на страницу"
+
+msgid "Review count"
+msgstr "Количество отзывов"
+
+msgid "SKU"
+msgstr "Артикул SKU"
+
+msgid "SKU:"
+msgstr "Арт.:"
+
+msgid "Sale"
+msgstr "Скидка"
+
+msgid "Sale badge"
+msgstr "Метка «Распродажа»"
+
+msgid "Save appearance"
+msgstr "Сохранить оформление"
+
+msgid "Save profile appearance"
+msgstr "Сохранить оформление профиля"
+
+msgid "Save profiles"
+msgstr "Сохранить экземпляры"
+
+msgid "Save search options"
+msgstr "Сохранить параметры поиска"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgid "Search"
+msgstr "Найти"
+
+msgid "Search analytics"
+msgstr "Аналитика поиска"
+
+msgid "Search behavior"
+msgstr "Логика поиска"
+
+msgid "Search behavior settings"
+msgstr "Как искать"
+
+msgid "Search button background"
+msgstr "Фон кнопки поиска"
+
+msgid "Search by SKU"
+msgstr "Поиск по артикулу SKU"
+
+msgid "Search by category"
+msgstr "Поиск по категориям"
+
+msgid "Search fields"
+msgstr "Поиск по полям:"
+
+msgid "Search icon"
+msgstr "Лупа"
+
+msgid "Search in progress"
+msgstr "Во время поиска"
+
+msgid "Search placeholder"
+msgstr "Текст в строке поиска"
+
+msgid "Search products…"
+msgstr "Поиск товаров…"
+
+msgid "Search profile"
+msgstr "Профиль поиска:"
+
+msgid "Search profiles"
+msgstr "Экземпляры поиска"
+
+msgid "Search results for “%s”"
+msgstr "Результаты поиска: «%s»"
+
+msgid "Search results — %s"
+msgstr "Результаты поиска — %s"
+
+msgid "Search rules"
+msgstr "Правила поиска"
+
+msgid "Search scope"
+msgstr "Где искать"
+
+msgid "Search temporarily unavailable"
+msgstr "Поиск временно недоступен"
+
+msgid "Search terms are stored by day. Filters may miss personal information."
+msgstr "Запросы сохраняются по дням. Фильтр может пропустить персональные данные."
+
+msgid "Search the catalog"
+msgstr "Поиск по каталогу"
+
+msgid "Search this site"
+msgstr "Поиск по сайту"
+
+msgid "Search widget colors"
+msgstr "Цвета элементов поиска"
+
+msgid "Searches"
+msgstr "Запросов"
+
+msgid "Searching…"
+msgstr "Ищем…"
+
+msgid "Search…"
+msgstr "Поиск…"
+
+msgid "Secondary text"
+msgstr "Дополнительный текст"
+
+msgid "Select at least one post type. Product search has been kept."
+msgstr "Выберите хотя бы один тип записей. Сохранён поиск по товарам."
+
+msgid "Select at least one search field. Title search has been enabled."
+msgstr "Выберите хотя бы одно поле поиска. Включён поиск по названию."
+
+msgid "Settings sections"
+msgstr "Разделы настроек"
+
+msgid "Short description"
+msgstr "Краткое описание"
+
+msgid "Short description weight"
+msgstr "Вес краткого описания"
+
+msgid "Shortcode"
+msgstr "Шорткод:"
+
+msgid "Show above search results"
+msgstr "Показывать над поисковой выдачей"
+
+msgid "Show all results"
+msgstr "Показать все результаты"
+
+msgid "Show on custom catalog cards"
+msgstr "Показывать в собственных карточках каталога"
+
+msgid "Show product prices"
+msgstr "Показывать цены товаров"
+
+msgid "Show result type"
+msgstr "Показывать тип результата"
+
+msgid "Show short descriptions"
+msgstr "Показывать краткое описание"
+
+msgid "Show thumbnails"
+msgstr "Показывать миниатюры"
+
+msgid "Smart search"
+msgstr "Умный поиск"
+
+msgid "Smart search settings and performance"
+msgstr "Умный поиск — логика и производительность"
+
+msgid "Sort order"
+msgstr "Сортировка"
+
+msgid "Sort results"
+msgstr "Сортировка результатов"
+
+msgid "Sources"
+msgstr "Источники:"
+
+msgid "Standard"
+msgstr "Стандартный (без стилизации)"
+
+msgid "Star rating"
+msgstr "Рейтинг (звёзды)"
+
+msgid "Status"
+msgstr "Состояние:"
+
+msgid "Store search terms and daily counts"
+msgstr "Сохранять тексты запросов и счётчики по дням"
+
+msgid "Suggest a correction when no items match"
+msgstr "Предлагать исправление опечатки при отсутствии результатов"
+
+msgid "Suggest matching categories"
+msgstr "Показывать подходящие категории в подсказках"
+
+msgid "Synonyms"
+msgstr "Синонимы"
+
+msgid "Text above title"
+msgstr "Надпись над заголовком"
+
+msgid "The JSON file includes settings and search profiles. Statistics are excluded."
+msgstr "Файл JSON содержит настройки и экземпляры поиска, но не содержит статистику."
+
+msgid "The catalog layout supports four columns alongside the filters."
+msgstr "В макете «Каталог» поддерживается четыре колонки справа от фильтров."
+
+msgid "The classic layout shows up to three columns alongside the filters. Mobile screens use a responsive grid."
+msgstr "При боковом фильтре используется не более трёх колонок, даже если указано 4–5. На мобильных экранах применяется адаптивная сетка."
+
+msgid "The default colors match earlier versions. Select a color in the palette and save your settings to restore it."
+msgstr "Значения по умолчанию соответствуют внешнему виду предыдущих выпусков. Чтобы восстановить конкретный цвет, выберите его в палитре и сохраните настройки."
+
+msgid "The default profile uses the main WSS AJAX Search settings. Additional profiles can have different sources and interface text."
+msgstr "Основной экземпляр использует настройки WSS AJAX Search. Для дополнительных экземпляров можно задать отдельные источники поиска и внешний текст."
+
+msgid "The dictionary indexes published titles from searchable post types, including products. It updates when you save a post. Turn off spelling suggestions to stop using it. Building the dictionary leaves products unchanged."
+msgstr "Индексируются названия всех опубликованных записей публичных типов, включая товары. После построения словарь обновляется при сохранении записей. При выключенной галочке «Предлагать исправление опечатки» словарь не участвует в поиске. Построение не изменяет товары."
+
+msgid "These colors only affect the WSS widget. Other settings and theme colors stay intact."
+msgstr "Цвета применяются только к виджету WSS и не изменяют оформление темы. Сохранённые параметры остальных разделов останутся прежними."
+
+msgid "These settings leave the search engine and other profiles unchanged. The classic layout preserves the previous appearance."
+msgstr "Эти настройки не затрагивают движок поиска и другие профили. Режим «Классический» сохраняет прежний вид."
+
+msgid "Thumbnail cache"
+msgstr "Кеш миниатюр"
+
+msgid "Thumbnail cache cleared. Files removed"
+msgstr "Кеш миниатюр очищен. Удалено файлов:"
+
+msgid "Thumbnails for a staging site"
+msgstr "Миниатюры для тестовой копии"
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Title match weight"
+msgstr "Вес совпадения названия"
+
+msgid "Title prefix weight"
+msgstr "Вес начала названия"
+
+msgid "To "
+msgstr "до "
+
+msgid "Transliteration from Latin characters (limited)"
+msgstr "Транслитерация с латиницы (ограниченная)"
+
+msgid "Use Ctrl / Cmd to select multiple categories. Clear the selection to remove all restrictions."
+msgstr "Ctrl / Cmd для выбора нескольких категорий. Чтобы снять все ограничения — отмените выделение."
+
+msgid "Use a shop photo or leave the image blank to use a gradient background."
+msgstr "Используйте реальную фотографию магазина. Без картинки фон будет градиентным, без вымышленных изображений."
+
+msgid "Use general WSS card settings"
+msgstr "Из общих настроек карточек WSS"
+
+msgid "WP-Cron builds the dictionary in small batches. Return to this page later to check progress."
+msgstr "Словарь создаётся небольшими пакетами по WP-Cron. Откройте эту страницу позже для проверки статуса."
+
+msgid "WSS card elements"
+msgstr "Элементы карточки WSS"
+
+msgid "WSS cards"
+msgstr "Карточки WSS"
+
+msgid "WSS product cards and results page"
+msgstr "WSS — карточки и страница результатов"
+
+msgid "WSS profile layouts and styles"
+msgstr "WSS — макеты и стили по профилям"
+
+msgid "When disabled, WordPress searches for individual words"
+msgstr "Если выключено, WordPress ищет отдельные слова запроса"
+
+msgid "While Ajax Search Pro is active, it handles its own shortcode"
+msgstr "Пока Ajax Search Pro активен, его собственный шорткод"
+
+msgid "Width in px"
+msgstr "Ширина, px"
+
+msgid "WooCommerce / active theme"
+msgstr "WooCommerce / активная тема"
+
+msgid "WooCommerce / theme template"
+msgstr "Шаблон WooCommerce / темы"
+
+msgid "WooCommerce theme cards use the"
+msgstr "Режим «Карточки темы WooCommerce» использует шаблон"
+
+msgid "You can customize individual widgets."
+msgstr "Дополнительные параметры для отдельных экземпляров:"
+
+msgid "chocolate"
+msgstr "шоколад"
+
+msgid "ms"
+msgstr "мс"
+
+msgid "sample"
+msgstr "эльбрус"
+
+msgid "search for “sample”"
+msgstr "поиск «эльбрус»"
+
+msgid "template from your active theme, including its hooks, prices and ratings. The fields below apply only to WSS cards."
+msgstr "активной темы, включая её действия, цены и рейтинги. Настройки полей ниже относятся только к собственным карточкам WSS."
+
+msgid "the main settings"
+msgstr "основном разделе"
+
+msgid "use AJAX and list categories from matching products only. Without JavaScript, the form submits via GET."
+msgstr "работают через AJAX, категории берутся только из найденных товаров. При отключённом JavaScript действует обычная GET-форма."
