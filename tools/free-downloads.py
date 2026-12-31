@@ -35,6 +35,19 @@ def read(url, target=None):
         return response.read(4 * 1024 * 1024)
 
 
+class StaleVersion(ValueError):
+    """The site still advertises an older stable version."""
+
+
+def check_version(value, expected):
+    if value == expected:
+        return
+    if isinstance(value, str) and re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', value):
+        if tuple(map(int, value.split('.'))) < tuple(map(int, expected.split('.'))):
+            raise StaleVersion('Cached version ' + value + ', expected ' + expected)
+    raise ValueError('Invalid or unexpected version, expected ' + expected)
+
+
 def check(key, item):
     path = item['zip_path']
     version = item['version']
@@ -52,8 +65,9 @@ def check(key, item):
         offer = json.loads(read(check_url + '0.0.0'))
         current = json.loads(read(check_url + version))
         for data in (offer, current):
-            if not data.get('success') or data.get('new_version') != version or data.get('product') != key:
+            if not data.get('success') or data.get('product') != key:
                 raise ValueError('Update metadata mismatch')
+            check_version(data.get('new_version'), version)
         if current.get('package'):
             raise ValueError('Version already installed but offered again')
         package = offer.get('package')
@@ -61,20 +75,24 @@ def check(key, item):
             raise ValueError('Wrong update ZIP')
         print('PASS updater', key, version, flush=True)
     metadata = json.loads(read(DOWNLOAD + key + '?debug=1'))
-    if metadata.get('version') != version or metadata.get('download_url') != target:
-        raise ValueError('Product page advertises ' + str(metadata.get('version')) + ', expected ' + version)
+    check_version(metadata.get('version'), version)
+    if metadata.get('download_url') != target:
+        raise ValueError('Product page has an unexpected ZIP URL')
     actual = read(DOWNLOAD + key, target)
     if actual != expected:
         raise ValueError('ZIP does not match the repository')
     print('PASS download', key, version, len(actual), sha256(actual).hexdigest(), flush=True)
 
 
-if __name__ == '__main__':
-    items = json.loads((ROOT / 'manifest.json').read_bytes())['plugins']
+def verify(items):
     if not PAIRED.issubset(items):
         sys.exit('Paired products missing')
+    # Allow one full 10-minute site transient only for confirmed older versions.
     pending = dict(items)
-    for delay in (0, 40, 75):
+    failed = []
+    for attempt, delay in enumerate((0, 40, 75, 180, 180, 180)):
+        if not pending:
+            break
         if delay:
             time.sleep(delay)
         for key in list(pending):
@@ -82,10 +100,15 @@ if __name__ == '__main__':
                 check(key, items[key])
             except (HTTPError, URLError, TimeoutError, ValueError) as err:
                 print('CHECK', key, str(err)[:110], flush=True)
+                if attempt >= 2 and not isinstance(err, StaleVersion):
+                    failed.append(key)
+                    del pending[key]
             else:
                 del pending[key]
-        if not pending:
-            break
-    if pending:
-        sys.exit('Unconfirmed: ' + ', '.join(pending))
+    if pending or failed:
+        sys.exit('Unconfirmed: ' + ', '.join(failed + list(pending)))
     print('Verified', len(items), 'Free downloads and', len(PAIRED), 'update channels')
+
+
+if __name__ == '__main__':
+    verify(json.loads((ROOT / 'manifest.json').read_bytes())['plugins'])
