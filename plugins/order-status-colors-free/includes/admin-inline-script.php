@@ -53,7 +53,7 @@ function wss_osc_get_admin_inline_script(): string {
         row.style.setProperty('--wss-osc-button-border', buttons.border || buttons.background || '#3157e7');
         row.style.setProperty('--wss-osc-button-hover-bg', buttons.hover_background || buttons.background || '#2444bd');
         row.style.setProperty('--wss-osc-button-hover-text', buttons.hover_text || buttons.text || '#ffffff');
-        row.style.setProperty('--wss-osc-button-radius', parseInt(buttons.border_radius || 4, 10) + 'px');
+        row.style.setProperty('--wss-osc-button-radius', parseInt(buttons.border_radius == null ? 4 : buttons.border_radius, 10) + 'px');
     }
 
     function applyColorToRow(row, mark, color) {

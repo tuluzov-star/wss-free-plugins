@@ -8,7 +8,10 @@ class WSS_WCB_YC_ICS_Builder
     public static function build(array $event): string
     {
         $now = gmdate('Ymd\THis\Z');
-        $tzid = self::normalize_tzid((string) ($event['timezone'] ?? 'Europe/Moscow'));
+        $zone = trim((string) ($event['timezone'] ?? 'Europe/Moscow'));
+        // Numeric offsets have no named timezone definition. Send the actual instant in UTC.
+        $fixed = self::is_fixed_offset($zone);
+        $tzid = $fixed ? 'UTC' : self::normalize_tzid($zone);
 
         $lines = [
             'BEGIN:VCALENDAR',
@@ -21,8 +24,8 @@ class WSS_WCB_YC_ICS_Builder
             'DTSTAMP:' . $now,
             'CREATED:' . ($event['created_utc'] ?? $now),
             'LAST-MODIFIED:' . $now,
-            'DTSTART;TZID=' . $tzid . ':' . self::format_local((int) $event['start_ts'], $tzid),
-            'DTEND;TZID=' . $tzid . ':' . self::format_local((int) $event['end_ts'], $tzid),
+            'DTSTART' . self::date_value((int) $event['start_ts'], $tzid, $fixed),
+            'DTEND' . self::date_value((int) $event['end_ts'], $tzid, $fixed),
             'SUMMARY:' . self::escape_text($event['summary']),
             'DESCRIPTION:' . self::escape_text($event['description']),
             !empty($event['cancelled']) ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED',
@@ -40,10 +43,19 @@ class WSS_WCB_YC_ICS_Builder
         return implode("\r\n", $folded) . "\r\n";
     }
 
-    private static function format_local(int $timestamp, string $tzid): string
+    public static function is_fixed_offset(string $zone): bool
+    {
+        return preg_match('/^[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00)$/D', $zone) === 1;
+    }
+
+    private static function date_value(int $timestamp, string $tzid, bool $fixed): string
     {
         if ($timestamp <= 0) {
             $timestamp = time();
+        }
+
+        if ($fixed) {
+            return ':' . gmdate('Ymd\THis\Z', $timestamp);
         }
 
         try {
@@ -53,7 +65,7 @@ class WSS_WCB_YC_ICS_Builder
         }
 
         $dt = new DateTimeImmutable('@' . $timestamp);
-        return $dt->setTimezone($timezone)->format('Ymd\THis');
+        return ';TZID=' . $tzid . ':' . $dt->setTimezone($timezone)->format('Ymd\THis');
     }
 
     private static function normalize_tzid(string $tzid): string

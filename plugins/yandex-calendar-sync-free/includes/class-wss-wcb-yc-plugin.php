@@ -134,7 +134,8 @@ class WSS_WCB_YC_Plugin
             return $old;
         }
         $zone = trim((string) ($input['timezone'] ?? wp_timezone_string()));
-        if (!in_array($zone, timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true)) {
+        if (!WSS_WCB_YC_ICS_Builder::is_fixed_offset($zone)
+            && !in_array($zone, timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true)) {
             add_settings_error(self::OPTION, 'yc_tz', __('Укажите часовой пояс, например Europe/Moscow.', 'wss-wcb-yandex-calendar'));
             return $old;
         }

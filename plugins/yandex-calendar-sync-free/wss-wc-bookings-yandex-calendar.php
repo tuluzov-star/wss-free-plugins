@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WSS Yandex Calendar for WooCommerce Bookings
  * Description: Передаёт новые будущие бронирования из WooCommerce Bookings и WSS WooCommerce Bookings в Яндекс.Календарь по CalDAV.
- * Version: 1.0.5
+ * Version: 1.0.6
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/yandex-calendar-for-woocommerce-bookings/
@@ -24,7 +24,7 @@ WSS_Plugin_I18n_202609::register(__FILE__, 'wss-wcb-yandex-calendar');
 require_once __DIR__ . '/includes/class-wss-update-cache-control.php';
 WSS_Update_Cache_Control_20260915::register( 'wss_wcb_yc_free_update_info' );
 
-define('WSS_WCB_YC_VERSION', '1.0.5');
+define('WSS_WCB_YC_VERSION', '1.0.6');
 define('WSS_WCB_YC_FILE', __FILE__);
 define('WSS_WCB_YC_PATH', plugin_dir_path(__FILE__));
 define('WSS_WCB_YC_URL', plugin_dir_url(__FILE__));
