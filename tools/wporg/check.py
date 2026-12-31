@@ -24,18 +24,15 @@ def parse(text: str) -> list[dict]:
 
 
 def review(rows: list[dict], preview: bool) -> int:
-    unexpected = 0
+    errors = 0
     for row in rows:
         print(f"{row['type']} {row['code']} {row.get('file', '')}:{row.get('line', '')} {row['message']}")
         if row["type"] == "ERROR":
-            if preview and row["code"] == "missing_readme_header_contributors":
-                print("BLOCKED: preview is missing the confirmed WordPress.org contributor.")
-            else:
-                unexpected += 1
-    print(f"Plugin Check findings: {len(rows)}. Unexpected errors: {unexpected}.")
+            errors += 1
+    print(f"Plugin Check findings: {len(rows)}. Errors: {errors}.")
     if preview:
         print("PREVIEW ONLY. Review warnings, confirm the username and rebuild before submission.")
-    return int(bool(unexpected))
+    return int(bool(errors))
 
 
 def main() -> int:

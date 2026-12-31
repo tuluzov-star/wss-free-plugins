@@ -16,6 +16,8 @@ class BuildTests(unittest.TestCase):
     def test_published_source_unchanged(self):
         before = build.sources(ROOT)
         archive = build.pack(build.candidate(ROOT, []))
+        directory = build.directory_php(before)
+        self.assertEqual(set(directory), {"includes/" + name + ".php" for name in ("Cart", "ProductEditor", "Plugin", "Labels")})
         self.assertEqual(archive, build.pack(build.candidate(ROOT, [])))
         self.assertEqual(before, build.sources(ROOT))
         with zipfile.ZipFile(io.BytesIO(archive)) as z:
@@ -30,6 +32,16 @@ class BuildTests(unittest.TestCase):
                     self.assertEqual(expected, actual)
                     for word in (b"Update URI", b"Updater", b"Update_State", b"githubusercontent"):
                         self.assertNotIn(word, actual)
+                elif path in directory:
+                    self.assertEqual(directory[path], actual)
+                    self.assertEqual(actual.count(b"phpcs:ignore"), before[path].count(b"phpcs:ignore"))
+                    self.assertNotIn(b"load_plugin_textdomain(", actual)
+                    self.assertNotIn(b"return translate( $message", actual)
+                    if path == "includes/Labels.php":
+                        self.assertIn(b"__( 'Enter weight', 'wss-weight-products' )", actual)
+                        self.assertIn(b"$ru->translate( $message )", actual)
+                    if path in ("includes/Cart.php", "includes/ProductEditor.php"):
+                        self.assertIn(b"trim( $raw ) === $value", actual)
                 elif path == "readme.txt":
                     self.assertNotIn(b"Contributors:", actual)
                     self.assertNotIn(b"GitHub", actual)
@@ -53,7 +65,7 @@ class BuildTests(unittest.TestCase):
         missing = {"code": "missing_readme_header_contributors", "type": "ERROR", "message": "fixture"}
         other = dict(missing, code="unexpected_error")
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(check.review([missing], True), 0)
+            self.assertEqual(check.review([missing], True), 1)
             self.assertEqual(check.review([missing], False), 1)
             self.assertEqual(check.review([missing, other], True), 1)
             self.assertEqual(check.review([other], False), 1)

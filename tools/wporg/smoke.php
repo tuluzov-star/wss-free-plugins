@@ -52,7 +52,26 @@ foreach ( array( 'en' => 'Enter weight', 'ru' => 'Укажите вес' ) as $l
 	$form = ob_get_clean();
 	wss_org_assert( str_contains( $form, $caption ) && 1 === substr_count( $form, 'name="wss_weight_kg"' ), 'product form ' . $language );
 }
+// In a Russian request, the standard domain must support WordPress language packs.
+add_filter( 'pre_determine_locale', $ru_locale = static fn() => 'ru_RU' );
+add_filter( 'gettext_wss-weight-products', $translation = static function ( $translated, $source ) {
+	return 'Enter weight' === $source ? 'Введите вес' : $translated;
+}, 10, 2 );
+wss_org_assert( 'Введите вес' === \WSS\WeightProducts\Labels::text( 'Enter weight' ), 'native translation domain' );
+remove_filter( 'gettext_wss-weight-products', $translation, 10 );
+remove_filter( 'pre_determine_locale', $ru_locale );
 unset( $_POST['wss_weight_lang'] );
+foreach ( array( '0.36', '<b>0.35</b>', '0.3%205', '3.5e-1', array( '0.35' ) ) as $bad ) {
+	$_POST['wss_weight_kg'] = $bad;
+	wss_org_assert( ! apply_filters( 'woocommerce_add_to_cart_validation', true, $id, 1 ), 'reject malformed or off-step POST' );
+	wc_clear_notices();
+}
+foreach ( array( 'wss_weight_kg', 'weight_needed', '_measurement_needed' ) as $field ) {
+	unset( $_POST['wss_weight_kg'] );
+	$_POST[ $field ] = ' 0,35 ';
+	wss_org_assert( apply_filters( 'woocommerce_add_to_cart_validation', true, $id, 1 ), 'valid decimal POST ' . $field );
+	unset( $_POST[ $field ] );
+}
 wss_org_assert( ! $cart->add_to_cart( $id, 1, 0, array(), array( 'wss_weight_kg' => '0.36' ) ), 'reject off-step weight' );
 wc_clear_notices();
 $key = $cart->add_to_cart( $id, 3, 0, array(), array( 'wss_weight_kg' => '0,35', 'wss_weight_rate' => 0 ) );

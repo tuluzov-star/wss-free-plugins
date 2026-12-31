@@ -85,9 +85,87 @@ def readme(contributors: list[str]) -> bytes:
     return (top + "\n" + rest).encode("utf-8")
 
 
+def directory_php(original: dict[str, bytes]) -> dict[str, bytes]:
+    """Apply narrowly scoped input and i18n changes to the directory build only."""
+    output = {}
+
+    def rewrite(path: str, replacements: list[tuple[str, str]]) -> None:
+        text = original[path].decode("utf-8")
+        for before, after in replacements:
+            require(text.count(before) == 1, f"Review the changed PHP source: {path} ({before[:42]})")
+            text = text.replace(before, after)
+        output[path] = text.encode("utf-8")
+
+    # WordPress 6.8+ reads Domain Path itself. Keep earlier supported versions
+    # working with the bundled translation, without eagerly loading a domain.
+    rewrite("includes/Plugin.php", [
+        ("""		add_action( 'init', static function () {
+			load_plugin_textdomain( 'wss-weight-products', false, dirname( plugin_basename( WSS_WEIGHT_PRODUCTS_FILE ) ) . '/languages' );
+		} );""",
+         """		// In WordPress 6.8+ wp-settings.php registers the plugin's Domain Path.
+		if ( version_compare( $GLOBALS['wp_version'], '6.8', '<' ) ) {
+			$GLOBALS['wp_textdomain_registry']->set_custom_path( 'wss-weight-products', dirname( __DIR__ ) . '/languages' );
+		}"""),
+    ])
+
+    # Capture the unslashed input once. Reject cleaned HTML or escaped sequences
+    # that could otherwise turn malformed input into an apparently valid weight.
+    rewrite("includes/Cart.php", [
+        ("$value = $_POST[ Weight::KEY ] ?? $_POST['weight_needed'] ?? $_POST['_measurement_needed'] ?? '';",
+         "$value = sanitize_text_field( $raw = wp_unslash( $_POST[ Weight::KEY ] ?? $_POST['weight_needed'] ?? $_POST['_measurement_needed'] ?? '' ) );"),
+        ("return Weight::mg( wp_unslash( $value ) );",
+         "return is_string( $raw ) && trim( $raw ) === $value ? Weight::mg( $value ) : 0;"),
+    ])
+    rewrite("includes/ProductEditor.php", [
+        ("$nonce = $_POST['wss_weight_nonce'] ?? '';",
+         "$nonce = sanitize_text_field( wp_unslash( $_POST['wss_weight_nonce'] ?? '' ) );"),
+        ("! is_string( $nonce ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $nonce ) ),",
+         "! wp_verify_nonce( $nonce,"),
+        ("'yes' !== ( $_POST['_wss_weight_enabled'] ?? '' )",
+         "! isset( $_POST['_wss_weight_enabled'] ) || 'yes' !== $_POST['_wss_weight_enabled']"),
+        ("'yes' === ( $_POST['_wss_weight_stock'] ?? '' )",
+         "isset( $_POST['_wss_weight_stock'] ) && 'yes' === $_POST['_wss_weight_stock']"),
+        ("$raw = wp_unslash( $_POST[ '_wss_weight_' . $key ] ?? '' );",
+         "$value = sanitize_text_field( $raw = wp_unslash( $_POST[ '_wss_weight_' . $key ] ?? '' ) );"),
+        ("$settings[ $key ] = Weight::kg( Weight::mg( $raw ) );",
+         "$settings[ $key ] = is_string( $raw ) && trim( $raw ) === $value ? Weight::kg( Weight::mg( $value ) ) : '0';"),
+    ])
+
+    # Expose every frontend literal to WordPress's translation extraction tools.
+    # AJAX can request Russian on an English site. Keep the bundled MO fallback.
+    messages = set()
+    for path in ("includes/Cart.php", "includes/Orders.php", "includes/ProductForm.php"):
+        php = original[path].decode("utf-8")
+        messages.update(re.findall(r"Labels::text\( '([^']+)'", php))
+        messages.update(re.findall(r"Labels::label\( [^,\n]+, '([^']+)'", php))
+    comments = {
+        "Choose weight for %s": "%s: Product name.",
+        "%s kg in stock": "%s: Current stock in kilograms.",
+        "Allowed weight: %1$s–%2$s kg, step %3$s kg.": "1: Minimum weight, 2: Maximum weight, 3: Increment in kilograms.",
+    }
+    template = original[f"languages/{SLUG}.pot"].decode("utf-8")
+    require("Enter weight" in messages and "Weight" in messages, "Incomplete label set")
+    lines = ["$translated = match ( $message ) {"]
+    for message in sorted(messages):
+        require(f'msgid "{message}"' in template, f"Missing POT entry: {message}")
+        if "%" in message:
+            lines.append(f"\t\t\t\t/* translators: {comments[message]} */")
+        lines.append(f"\t\t\t\t'{message}' => __( '{message}', 'wss-weight-products' ),")
+    lines.extend(["\t\t\t\tdefault => $message,", "\t\t\t};",
+                  "\t\t\tif ( $message !== $translated ) {", "\t\t\t\treturn $translated;", "\t\t\t}"])
+    rewrite("includes/Labels.php", [
+        ("$hint = $_POST['wss_weight_lang'] ?? $_GET['wss_weight_lang'] ?? '';",
+         "$hint = sanitize_text_field( $raw = wp_unslash( $_POST['wss_weight_lang'] ?? $_GET['wss_weight_lang'] ?? '' ) );"),
+        ("$lang = in_array( $hint,", "$lang = $raw === $hint && in_array( $hint,"),
+        ("return translate( $message, 'wss-weight-products' );", "\n".join(lines)),
+    ])
+    return output
+
+
 def candidate(root: Path, contributors: list[str]) -> dict[str, bytes]:
     original = sources(root)
     result = {name: original[name] for name in FILES}
+    result.update(directory_php(original))
     main = original[MAIN].decode("utf-8")
     for needle in REMOVE:
         require(main.count(needle) == 1, "Free updater has changed")
