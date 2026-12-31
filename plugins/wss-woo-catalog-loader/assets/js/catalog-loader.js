@@ -173,6 +173,35 @@
     return new DOMParser().parseFromString(html, 'text/html');
   }
 
+  // Preserve the theme's language, markup and live region. Only a range
+  // describing the current grid can be expanded. AJAX replaces it separately.
+  function extendResultCounts(previousSize, added) {
+    getResultCounts().forEach((node) => {
+      const match = /(^|[^0-9])([0-9]+)(\s*[-–—]\s*)([0-9]+)(?![0-9])/.exec(node.textContent);
+      if (!match) return;
+
+      const first = Number(match[2]);
+      const last = Number(match[4]);
+      if (first < 1 || last - first + 1 !== previousSize || !Number.isSafeInteger(last + added)) return;
+
+      // The range can contain separate spans for its endpoints. Never
+      // overwrite the full HTML, which may contain sorting labels or icons.
+      let offset = match.index + match[0].length - match[4].length;
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      let text;
+      while ((text = walker.nextNode())) {
+        if (offset >= text.length) {
+          offset -= text.length;
+          continue;
+        }
+        if (text.data.slice(offset, offset + match[4].length) === match[4]) {
+          text.replaceData(offset, match[4].length, String(last + added));
+        }
+        break;
+      }
+    });
+  }
+
   function appendPage(doc, url) {
     const source = one(cfg.productsSelector, doc);
     if (!source) throw new Error('Products container not found');
@@ -183,7 +212,9 @@
     // Never add service markers to the product grid: grid/flex layouts and
     // :nth-child rules may treat them as product cards and distort the row.
     const importedItems = sourceItems.map((node) => document.importNode(node, true));
+    const previousSize = all(cfg.productSelector, products).length;
     products.append(...importedItems);
+    extendResultCounts(previousSize, importedItems.length);
 
     nextUrl = getNext(doc);
     dispatch('loaded', { url, items: importedItems, nextUrl, replace: false });

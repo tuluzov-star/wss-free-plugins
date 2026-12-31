@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- Keep the WooCommerce result range in sync when Load More or Infinite Scroll appends products. Preserve the starting offset, total, translated text, inline markup and live region.
+
 ## 1.1.2
 
 - Improve spacing, narrow-screen layout and keyboard focus on the Catalog Loader settings page.

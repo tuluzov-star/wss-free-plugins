@@ -4,7 +4,7 @@ Tags: woocommerce, infinite scroll, load more, ajax pagination, products
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,10 @@ Yes, for classic WooCommerce archives. Product container, product item, paginati
 Version 1.1 does not modify Product Collection Blocks. WooCommerce's native block pagination remains active. A dedicated block adapter is planned separately so block interactivity is not emulated unreliably.
 
 == Changelog ==
+
+= 1.1.3 =
+
+* Keep the WooCommerce result range in sync when Load More or Infinite Scroll appends products. Preserve the starting offset, total, translated text, inline markup and live region.
 
 = 1.1.2 =
 * Improve spacing, narrow-screen layout and keyboard focus on the Catalog Loader settings page.
