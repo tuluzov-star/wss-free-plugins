@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/free-downloads.yml'
       - 'tools/free-downloads.py'
+      - 'tests/test_free_downloads.py'
   push:
     branches: [main]
     paths:
@@ -14,10 +15,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check cache expiry with a simulated clock
+        run: python3 tests/test_free_downloads.py
       - name: Compare product links with the published archives
         run: python3 tools/free-downloads.py
