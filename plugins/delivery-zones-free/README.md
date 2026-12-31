@@ -2,6 +2,10 @@
 
 Бесплатная версия плагина доставки WooCommerce по нарисованным зонам на карте.
 
+## 1.4.39
+
+Расчёт после скидок учитывает доставляемые позиции. При пересечении зон приоритет у меньшей. Для защиты от одновременных правок нужен GET_LOCK в MySQL или MariaDB. После обновления откройте формы заново. Предыдущая версия 1.4.38.
+
 ## Free
 - Яндекс.Карты и Яндекс Геокодер.
 - До 3 зон доставки.
@@ -165,3 +169,8 @@ Existing plugin directory and main file are unchanged.
 - Grouped all **Simplify delivery address** options into one visual admin card so country settings are clearly part of the same feature.
 - Child field/country controls are visually dimmed and made inert while Simplify is disabled, then re-enabled immediately when the master checkbox is turned on.
 - Child values are preserved while the UI is inactive; checkout behavior and saved settings are unchanged.
+
+## 1.4.39-rc.1
+
+Проверено в паре с Pro 1.2.17-rc.3. Раздельные адреса, выбор способа доставки, расчёт по стоимости доставляемых позиций после скидок. Граница входит в зону. При пересечении приоритет у меньшей зоны, при равенстве сохраняется порядок списка.
+Список выводится по 100 строк. После обновления откройте формы заново. Для записи нужна поддержка GET_LOCK. При HTTP 409 перечитайте список и сопоставьте изменения.

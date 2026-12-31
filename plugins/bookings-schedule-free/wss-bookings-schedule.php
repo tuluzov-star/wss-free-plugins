@@ -2,14 +2,16 @@
 /**
  * Plugin Name: WSS Bookings Schedule Lite
  * Description: Витрина расписания для booking-товаров WooCommerce. Совместима с WSS WooCommerce Bookings и WooCommerce Bookings.
- * Version: 0.3.20
+ * Version: 0.3.21
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/wss-bookings-schedule/
  * Text Domain: wss-bookings-schedule
  * Domain Path: /languages
  * WC requires at least: 7.0
- * WC tested up to: 11.1
+ * WC tested up to: 11.4
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  */
 
@@ -32,7 +34,7 @@ require_once __DIR__ . '/includes/class-wss-update-state-sanitizer.php';
 WSS_Update_State_Sanitizer_20260915::register( __FILE__ );
 WSS_Update_Cache_Control_20260915::register( 'wss_bs_free_update_info' );
 
-define( 'WSS_BS_VERSION', '0.3.20' );
+define( 'WSS_BS_VERSION', '0.3.21' );
 define( 'WSS_BS_FILE', __FILE__ );
 define( 'WSS_BS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSS_BS_URL', plugin_dir_url( __FILE__ ) );
@@ -104,3 +106,35 @@ add_action(
     20
 );
 
+// WSS UX native 2
+add_action(
+    'admin_enqueue_scripts',
+    static function (): void {
+        global $plugin_page;
+
+        // Pro registers the same settings screen and owns its assets while active.
+        if ( defined( 'WSS_BSP_VERSION' ) ) {
+            return;
+        }
+
+        if ( 'wss-bookings-schedule' !== ( $plugin_page ?? '' ) || is_network_admin() || is_user_admin()
+            || ! current_user_can( 'manage_woocommerce' ) ) {
+            return;
+        }
+
+        add_filter(
+            'admin_body_class',
+            static function ( $classes ) {
+                return $classes . ' wux-native ';
+            }
+        );
+        wp_enqueue_style( 'wux-native-2', plugins_url( 'wux-native.css', __FILE__ ), array(), '2.0.0' );
+        wp_enqueue_script( 'wux-native-2', plugins_url( 'wux-native.js', __FILE__ ), array(), '2.0.0', true );
+        wp_localize_script(
+            'wux-native-2',
+            'wuxNativeTable',
+            array( 'label' => 0 === strpos( determine_locale(), 'ru' ) ? 'Прокручиваемая таблица' : 'Scrollable table' )
+        );
+    },
+    30
+);

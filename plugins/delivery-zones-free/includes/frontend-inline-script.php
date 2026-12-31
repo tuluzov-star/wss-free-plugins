@@ -91,7 +91,7 @@ function ydzs_get_frontend_inline_script(): string {
 
 		// Если событие пришло именно от поля адреса, даже пустое значение важно.
 		// Иначе при очистке поля WooCommerce мог снова подставить старый shipping_address_1.
-		if (changedEl) {
+		if (changedEl && !ignoredAddress(changedEl)) {
 			return String($(changedEl).val() || '').trim();
 		}
 
@@ -104,6 +104,7 @@ function ydzs_get_frontend_inline_script(): string {
 		if (!selector) return '';
 
 		$(selector).each(function () {
+			if (ignoredAddress(this)) return;
 			const current = String($(this).val() || '').trim();
 			if (current) {
 				value = current;
@@ -114,7 +115,19 @@ function ydzs_get_frontend_inline_script(): string {
 		return value;
 	}
 
+	function separateAddress() {
+		return $('#ship-to-different-address-checkbox').is(':checked') ||
+			!!document.querySelector('.wc-block-checkout #shipping-address_1');
+	}
+
+	function ignoredAddress(el) {
+		if (!el) return false;
+		if (separateAddress()) return el.name === 'billing_address_1' || el.id === 'billing-address_1';
+		return el.name === 'shipping_address_1' && !!document.querySelector('#ship-to-different-address-checkbox');
+	}
+
 	function syncStandardWooFields(address) {
+		if (separateAddress()) return;
 		const $shipping = $('[name="shipping_address_1"]');
 		const $billing = $('[name="billing_address_1"]');
 
@@ -126,6 +139,7 @@ function ydzs_get_frontend_inline_script(): string {
 		const selector = buildSelector();
 		if (selector) {
 			$(selector).each(function () {
+				if (ignoredAddress(this)) return;
 				const $current = $(this);
 				if ($current.val() !== address) {
 					$current.val(address);
@@ -152,6 +166,8 @@ function ydzs_get_frontend_inline_script(): string {
 	}
 
 	function selectYdzsShippingRate() {
+		const selected = $('input[type="radio"][name^="shipping_method"]:checked').val();
+		if (selected && !String(selected).startsWith('ydzs_shipping')) return false;
 		const $rates = findYdzsShippingRates();
 		if (!$rates.length) return false;
 
@@ -203,6 +219,7 @@ function ydzs_get_frontend_inline_script(): string {
 	}
 
 	function isHintableField($field) {
+		if (ignoredAddress($field[0])) return false;
 		if (!$field.length || !$field.is(':visible')) return false;
 		if ($field.is('[type="hidden"], [type="checkbox"], [type="radio"], button')) return false;
 		if ($field.prop('disabled')) return false;
@@ -1058,6 +1075,21 @@ function ydzs_get_frontend_inline_script(): string {
 		}
 	});
 
+	$(document).on('change', '#ship-to-different-address-checkbox', function(){
+		clearTimeout(validateTimer);
+		clearTimeout(suggestTimer);
+		if (suggestRequest && suggestRequest.abort) suggestRequest.abort();
+		validateSequence++;
+		userClearedAddress = false;
+		lastCheckoutKey = lastValidateKey = null;
+		const field = $(this.checked ? '#shipping_address_1' : '#billing_address_1');
+		if (field.length) {
+			clearHiddenAddressData(field, '');
+			ensureHiddenField(field,'ydzs_address_user_cleared').val('');
+			if (field.val()) validateAddress(field, false);
+		}
+	});
+
 	const selector = buildSelector();
 	if (selector) {
 		$(ensureAddressHints);
@@ -1067,6 +1099,7 @@ function ydzs_get_frontend_inline_script(): string {
 			}
 		});
 		$(document).on('input change blur', selector, function (e) {
+			if (ignoredAddress(e.currentTarget)) return;
 			const $field = $(e.currentTarget);
 			if (e.originalEvent && e.originalEvent.isTrusted !== false && String($field.val() || '').trim()) {
 				markUserAddressEdit($field);
@@ -1074,6 +1107,7 @@ function ydzs_get_frontend_inline_script(): string {
 			requestRecalculate(e);
 		});
 		$(document).on('focus click', selector, function (e) {
+			if (ignoredAddress(e.currentTarget)) return;
 			const $field = $(e.currentTarget);
 			if (!isHintableField($field)) return;
 			if (getConfirmedAddressStatus($field).ok) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Improve spacing, narrow-screen layout and keyboard focus on the Catalog Loader settings page.
+- Keep the admin assets on that page for users with permission to manage WooCommerce.
+- Preserve storefront behavior, saved options and the public GitHub update channel.
+
 ## 1.1.1
 
 - Add a native WordPress updater using the public WSS GitHub manifest, with strict product, version and package validation and no licensing dependency.

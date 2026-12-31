@@ -1,0 +1,31 @@
+.wux-native #wpbody-content .wrap {
+ --wux-paper:#fff;--wux-text:#192f45;--wux-line:#bbcbd5;--wux-primary:#086759;
+ --wux-spacing:16px;--wux-round:10px;overflow-wrap:anywhere;color:var(--wux-text);
+}
+.wux-native #wpbody-content .wrap :where(fieldset,.postbox,.card,form[method="post" i]:not(.search-form)):not(td form):not(form form) {
+ min-width:0;box-sizing:border-box;max-width:100%;
+}
+.wux-native #wpbody-content .wrap :where(.postbox,.card,form[method="post" i]:not(.search-form)):not(td form):not(form form):not([hidden]):not(.inline) {
+ background:var(--wux-paper);border:1px solid var(--wux-line);border-radius:var(--wux-round);
+ padding:var(--wux-spacing);margin-block:12px;
+}
+.wux-native #wpbody-content .wrap :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=submit]),textarea,select){
+ max-width:100%;box-sizing:border-box;border-radius:6px;border-color:#687c90;
+}
+.wux-native #wpbody-content .wrap :is(button,.button){border-radius:6px;max-width:100%;white-space:normal;height:auto}
+.wux-native #wpbody-content .wrap .button-primary:not(:disabled){background:var(--wux-primary);color:white;border-color:var(--wux-primary)}
+.wux-native #wpbody-content .wrap .button-primary:not(:disabled):hover{background:#10493f}
+.wux-native #wpbody-content .wrap :is(input,textarea,button,select,a,summary):focus-visible{outline:3px solid #0067ae;outline-offset:3px}
+.wux-native #wpbody-content .wrap progress{max-width:100%;accent-color:var(--wux-primary)}
+.wux-native #wpbody-content .wrap table.widefat{border-color:var(--wux-line);border-radius:6px}
+.wux-native #wpbody-content .wrap .notice{border-radius:5px}
+@media(max-width:782px){
+.wux-native #wpbody-content .wrap{--wux-spacing:10px}
+.wux-native #wpbody-content .wrap :is(.nav-tab,.button){white-space:normal;overflow-wrap:anywhere}
+.wux-native #wpbody-content .wrap :where(.ydzs-grid,.wss-bookings-two-cols){grid-template-columns:minmax(0,1fr)}
+.wux-native #wpbody-content .wrap :is(img,pre){max-width:100%;overflow:auto}
+}
+@media(max-width:960px){
+ .wux-native #wpbody-content :is(.ux-scroll,.wss-lm-table-scroll){overflow-x:auto;max-width:100%;min-width:0}
+ .wux-native #wpbody-content :is(.ux-scroll,.wss-lm-table-scroll):focus-visible{outline:3px solid #0067ae;outline-offset:2px}
+}

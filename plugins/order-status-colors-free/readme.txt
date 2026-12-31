@@ -2,9 +2,9 @@
 Contributors: wss
 Tags: woocommerce, orders, statuses, admin, colors
 Requires at least: 5.8
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.8
+Stable tag: 1.1.9
 License: GPLv2 or later
 
 Цветовое выделение заказов WooCommerce в админке по статусам.
@@ -24,6 +24,12 @@ Pro-дополнение добавляет создание собственн�
 3. Откройте WooCommerce → Цвета заказов.
 
 == Changelog ==
+
+= 1.1.9 =
+* Настройки таблиц адаптированы к узким экранам. При включённом Pro оформление подключается один раз.
+
+= 1.1.9-rc.1 =
+* Согласована версия пакета и документации. Логика Free не менялась.
 
 = 1.1.5 =
 * Удалён отдельный JavaScript окрашивания заказов: цвета теперь формируются безопасным серверным CSS без исполняемого admin.js.

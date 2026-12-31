@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WSS WooCommerce Bookings
  * Description: Lightweight booking slots manager for WooCommerce products: schedule slots, frontend calendar, capacity checks and order item metadata. Pro add-on unlocks migrations, blocks, booking calendar, ticket types and exports.
- * Version: 0.5.12
+ * Version: 0.5.13
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/wss-woocommerce-bookings/
@@ -11,7 +11,7 @@
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * WC requires at least: 6.0
- * WC tested up to: 11.1
+ * WC tested up to: 11.4
  * Requires Plugins: woocommerce
  */
 
@@ -37,8 +37,14 @@ WSS_Update_State_Sanitizer_20260915::register( __FILE__ );
 require_once __DIR__ . '/includes/class-wss-wc-bookings-free-updater.php';
 WSS_Update_Cache_Control_20260915::register( 'wss_wc_bookings_free_update_info' );
 
+require_once __DIR__ . '/includes/reservation-audit.php';
+register_deactivation_hook(__FILE__, ['WSS_Booking_Review', 'stop']);
+
+require_once __DIR__ . '/includes/safe-import.php';
+require_once __DIR__.'/includes/batch-import.php';
 final class WSS_WooCommerce_Bookings {
-    const VERSION = '0.5.12';
+    use WSS_Booking_Import, WSS_Booking_Batch;
+    const VERSION = '0.5.13';
     const PRODUCT_META_ENABLED = '_wss_booking_enabled';
     const PRODUCT_META_DISABLE_AUTO_ALL_DAY = '_wss_booking_disable_auto_all_day';
     const ORDER_META_RESERVED = '_wss_booking_reserved';
@@ -69,6 +75,12 @@ final class WSS_WooCommerce_Bookings {
     }
 
     private function __construct() {
+        add_filter('cron_schedules', static function ($schedules) {
+            $schedules['wss_minute'] = ['interval'=>60,'display'=>'WSS Bookings (60 s)'];
+            return $schedules;
+        });
+        add_action(self::BATCH, [$this,'batch_tick']);
+        register_deactivation_hook(__FILE__, static function () { wp_clear_scheduled_hook(self::BATCH); });
         add_action('plugins_loaded', [$this, 'load']);
         register_activation_hook(__FILE__, [__CLASS__, 'activate']);
     }
@@ -95,6 +107,7 @@ final class WSS_WooCommerce_Bookings {
         add_action('wp_enqueue_scripts', [$this, 'frontend_assets']);
 
         if ($this->is_woocommerce_active()) {
+            WSS_Booking_Review::boot();
             add_filter('woocommerce_order_item_display_meta_key', [$this, 'translate_order_meta_label'], 10, 3);
             add_filter('woocommerce_product_class', [$this, 'maybe_map_legacy_booking_product_class'], 20, 4);
             add_filter('woocommerce_is_purchasable', [$this, 'booking_product_is_purchasable'], 20, 2);
@@ -116,6 +129,9 @@ final class WSS_WooCommerce_Bookings {
             add_action('woocommerce_checkout_create_order_line_item', [$this, 'add_order_item_meta'], 20, 4);
             add_action('woocommerce_checkout_order_processed', [$this, 'reserve_order_slots'], 20, 1);
             add_action('woocommerce_store_api_checkout_order_processed', [$this, 'reserve_store_api_order_slots'], 20, 1);
+            add_action('woocommerce_pre_payment_complete', [$this, 'confirm_booking_payment'], 1, 1);
+            add_action('woocommerce_before_pay_action', [$this, 'reserve_payment_slots']);
+            add_action('woocommerce_order_refunded', [$this, 'reconcile_refund'], 20, 1);
             add_action('woocommerce_order_status_cancelled', [$this, 'release_order_slots']);
             add_action('woocommerce_order_status_failed', [$this, 'release_order_slots']);
             add_action('woocommerce_order_status_refunded', [$this, 'release_order_slots']);
@@ -481,8 +497,12 @@ final class WSS_WooCommerce_Bookings {
         $this->set_product_booking_enabled((int) $product->get_id(), $enabled === 'yes');
 
         if ($this->is_pro_active()) {
-            $ticket_text = isset($_POST['wss_booking_ticket_types_text']) ? wp_unslash($_POST['wss_booking_ticket_types_text']) : '';
-            $this->save_ticket_types((int) $product->get_id(), (string) $ticket_text);
+            if (isset($_POST['wss_booking_ticket_types_text'])) {
+                $ticket_text = wp_unslash($_POST['wss_booking_ticket_types_text']);
+                if (!is_string($ticket_text) || !$this->save_ticket_types((int)$product->get_id(), $ticket_text)) {
+                    WC_Admin_Meta_Boxes::add_error('Тарифы не изменены. Укажите название и цену через |, например Взрослый | 700,50. Бесплатный билет обозначьте нулём.');
+                }
+            }
         }
     }
 
@@ -597,7 +617,38 @@ final class WSS_WooCommerce_Bookings {
         if ($action === 'import_wc_bookings') {
             $months = isset($_POST['import_months']) ? absint($_POST['import_months']) : 24;
             $months = min(60, max(1, $months));
-            $result = $this->import_wc_bookings_schedule($months);
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_die('POST required'); }
+            try {
+                if (isset($_POST['wss_background']) || isset($_POST['wss_resume'])) {
+                    $this->queue_import($months, isset($_POST['wss_resume']));
+                    $this->redirect_admin(0,'wss_queued',[],self::ADMIN_PAGE_TOOLS);
+                    return;
+                }
+                if (!$this->batch_lock(true)) {
+                    throw new RuntimeException('busy');
+                }
+                try {
+                    if ((get_option(self::BATCH,[])['state'] ?? '')==='running') {
+                        throw new RuntimeException('busy');
+                    }
+                    $result = $this->import_wc_bookings_schedule($months);
+                } finally {
+                    $this->batch_lock(false);
+                }
+            } catch (Throwable $e) {
+                if ($e->getMessage()==='empty') {
+                    wp_die(esc_html__('Нет опубликованных товаров WooCommerce Bookings для импорта. Проверьте тип товара и повторите попытку.', 'wss-wc-bookings'), '', ['response'=>422, 'back_link'=>true]);
+                }
+                $messages = ['shared_group'=>'Общий ресурс требует синхронного импорта всех связанных товаров с одним автоматическим ресурсом.',
+                    'shared_overlap'=>'Пересекающиеся интервалы общего ресурса. Проверьте расписание.',
+                    'resources'=>'Проверьте назначение, доступность и совместное использование ресурсов.', 'busy'=>'Уже идёт импорт.', 'links'=>'Проверьте связи заказов со слотами.',
+                    'occupied'=>'Нельзя убрать занятый интервал или сократить его вместимость.',
+                    'unmatched'=>'У брони WooCommerce нет подходящего интервала.',
+                    'baseline'=>'Нужна сверка старых резервов WooCommerce и WSS.',
+                    'capacity'=>'Число резервов не соответствует вместимости.',
+                    'duplicate'=>'Обнаружены совпадающие интервалы.'];
+                wp_die(esc_html('Импорт остановлен. ' . ($messages[$e->getMessage()] ?? 'Проверьте данные и доступность базы.')), '', ['back_link'=>true]);
+            }
 
             $this->redirect_admin((int) $result['first_product_id'], 'wc_bookings_imported', [
                 'wss_import_products' => (int) $result['products'],
@@ -823,7 +874,10 @@ final class WSS_WooCommerce_Bookings {
             return false;
         }
 
-        if ($note !== self::ALL_DAY_NOTE) {
+        if ($this->importing && $this->match_slot($product_id,$slot_date,$start_time,$end_time,$capacity)) {
+            return true;
+        }
+        if (!$this->importing && $note !== self::ALL_DAY_NOTE) {
             $this->delete_auto_all_day_slots_for_product($product_id);
         }
 
@@ -913,7 +967,7 @@ final class WSS_WooCommerce_Bookings {
         if (!$slot_id) {
             return;
         }
-        $wpdb->delete(self::table_name(), ['id' => $slot_id], ['%d']);
+        $this->remove_unused('id=' . (int)$slot_id);
     }
 
     private function toggle_slot_status(int $slot_id): void {
@@ -945,7 +999,7 @@ final class WSS_WooCommerce_Bookings {
         global $wpdb;
         $table = self::table_name();
         $count = $this->get_total_slots_count();
-        $wpdb->query("DELETE FROM {$table}");
+        $count = $this->remove_unused('1=1');
         delete_transient(self::IMPORT_REPORT_TRANSIENT);
         return $count;
     }
@@ -1111,20 +1165,7 @@ final class WSS_WooCommerce_Bookings {
         }
 
         $table = self::table_name();
-        $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table} WHERE product_id = %d AND note = %s",
-            $product_id,
-            self::ALL_DAY_NOTE
-        ));
-
-        if ($count > 0) {
-            $wpdb->delete($table, [
-                'product_id' => $product_id,
-                'note' => self::ALL_DAY_NOTE,
-            ], ['%d', '%s']);
-        }
-
-        return $count;
+        return $this->remove_unused($wpdb->prepare('product_id=%d AND note=%s',$product_id,self::ALL_DAY_NOTE));
     }
 
     private function count_manual_slots_for_product(int $product_id): int {
@@ -1193,11 +1234,11 @@ final class WSS_WooCommerce_Bookings {
     }
 
     private function ensure_all_day_slots_for_product(int $product_id, int $months = 24): int {
-        if (!$this->should_use_auto_all_day_slots($product_id)) {
+        if (!$this->importing && !$this->should_use_auto_all_day_slots($product_id)) {
             return 0;
         }
 
-        if ($this->count_future_all_day_slots_for_product($product_id) > 30) {
+        if (!$this->importing && $this->count_future_all_day_slots_for_product($product_id) > 30) {
             return 0;
         }
 
@@ -1220,6 +1261,7 @@ final class WSS_WooCommerce_Bookings {
                 self::ALL_DAY_NOTE
             );
 
+            if (!$ok && $this->importing) { throw new RuntimeException('insert'); }
             if ($ok) {
                 $created++;
             }
@@ -1482,18 +1524,7 @@ final class WSS_WooCommerce_Bookings {
         }
 
         $table = self::table_name();
-        $placeholders = implode(',', array_fill(0, count($product_ids), '%d'));
-        $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table} WHERE product_id IN ({$placeholders})",
-            $product_ids
-        ));
-
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$table} WHERE product_id IN ({$placeholders})",
-            $product_ids
-        ));
-
-        return $count;
+        return $this->remove_unused('product_id IN (' . implode(',', $product_ids) . ')');
     }
 
     private function get_wc_booking_product_ids_for_import(): array {
@@ -1600,8 +1631,36 @@ final class WSS_WooCommerce_Bookings {
         }
     }
 
-    private function import_wc_bookings_schedule(int $months): array {
-        $product_ids = $this->get_wc_booking_product_ids_for_import();
+    private function import_capacity(int $pid): int {
+        global $wpdb;
+        if (!wc_string_to_bool(get_post_meta($pid,'_wc_booking_has_resources',true))) {
+            return $this->get_wc_booking_capacity($pid);
+        }
+        $product = wc_get_product($pid);
+        if (!$product instanceof WC_Product_Booking || $product->get_resources_assignment() !== 'automatic'
+            || $product->get_has_persons() || $product->get_duration_type() !== 'fixed') {
+            throw new RuntimeException('resources');
+        }
+        $pool = [];
+        foreach ($product->get_resource_ids() as $id) {
+            $r = $product->get_resource($id);
+            $owners = $wpdb->get_col($wpdb->prepare("SELECT product_id FROM {$wpdb->prefix}wc_booking_relationships WHERE resource_id=%d", $id));
+            if (!$r || $wpdb->last_error || !$owners || $r->get_availability() || (int)$r->get_qty()<1
+                || get_post_status($id)!=='publish') {
+                throw new RuntimeException('resources');
+            }
+            $pool[$id] = $this->resource_share($product,$owners,(int)$r->get_qty());
+        }
+        if (!$pool) {
+            throw new RuntimeException('resources');
+        }
+        if (get_post_meta($pid,'_wss_import_resource_pool',true)!==$pool && !update_post_meta($pid,'_wss_import_resource_pool',$pool)) {
+            throw new RuntimeException('metadata');
+        }
+        return array_sum($pool);
+    }
+
+    private function apply_schedule(int $months, array $product_ids): array {
         $result = [
             'products' => 0,
             'slots' => 0,
@@ -1614,14 +1673,14 @@ final class WSS_WooCommerce_Bookings {
             'report' => [],
         ];
 
-        $result['inactive_cleaned'] = $this->cleanup_inactive_wss_products();
+
 
         if (!$product_ids) {
             delete_transient(self::IMPORT_REPORT_TRANSIENT);
             return $result;
         }
 
-        $this->delete_slots_for_products($product_ids);
+
 
         foreach ($product_ids as $product_id) {
             $this->set_product_booking_enabled($product_id, true);
@@ -1632,11 +1691,13 @@ final class WSS_WooCommerce_Bookings {
             }
 
             $duration = $this->get_wc_booking_duration_minutes($product_id);
-            $capacity = $this->get_wc_booking_capacity($product_id);
-            $parsed = $this->parse_wc_booking_availability($availability, $duration, $capacity, $months);
+            $capacity = $this->import_capacity($product_id);
+            $window = $this->windows[$product_id] ?? null;
+            $parsed = $window ? ['slots'=>[],'blocked'=>[],'has_dated_rules'=>true,'skipped'=>0]
+                : $this->parse_wc_booking_availability($availability, $duration, $capacity, $months);
             $slots = $this->remove_blocked_import_slots($parsed['slots'], $parsed['blocked']);
             $today = current_time('Y-m-d');
-            $expired_slots = 0;
+            $expired_slots = $window['expired'] ?? 0;
             $future_slots_to_import = [];
 
             foreach ($slots as $slot) {
@@ -1648,10 +1709,11 @@ final class WSS_WooCommerce_Bookings {
             }
 
             $has_dated_rules = !empty($parsed['has_dated_rules']);
-            $schedule_expired = $has_dated_rules && empty($future_slots_to_import);
+            $schedule_expired = ($has_dated_rules || $parsed['blocked']) && empty($future_slots_to_import) && empty($window['dates']);
             $this->set_auto_all_day_disabled($product_id, $schedule_expired);
 
-            $product_created = 0;
+            $product_created = $window ? $this->write_windows($product_id,$capacity) : 0;
+            $result['slots'] += $product_created;
             $result['skipped_rules'] += (int) $parsed['skipped'];
             $result['ignored_generic_rules'] += (int) ($parsed['ignored_generic'] ?? 0);
             if ($schedule_expired) {
@@ -1670,6 +1732,7 @@ final class WSS_WooCommerce_Bookings {
                     $is_all_day ? self::ALL_DAY_NOTE : 'Импортировано из WooCommerce Bookings'
                 );
 
+                if (!$created) { throw new RuntimeException('insert'); }
                 if ($created) {
                     $product_created++;
                     $result['slots']++;
@@ -1718,7 +1781,7 @@ final class WSS_WooCommerce_Bookings {
         $this->enable_wss_for_products($product_ids);
         $result['booked'] = $this->sync_imported_wc_booking_counts($product_ids);
 
-        set_transient(self::IMPORT_REPORT_TRANSIENT, $result['report'], HOUR_IN_SECONDS);
+
 
         return $result;
     }
@@ -1728,7 +1791,8 @@ final class WSS_WooCommerce_Bookings {
         $blocked = [];
         $skipped = 0;
         $ignored_generic = 0;
-        $has_dated_rules = $this->availability_has_explicit_dated_rules($availability);
+        $positive = array_filter($availability,fn($r)=>is_array($r) && $this->wc_booking_rule_is_bookable($r));
+        $has_dated_rules = $this->availability_has_explicit_dated_rules($positive);
 
         foreach ($availability as $rule) {
             if (!is_array($rule)) {
@@ -1742,12 +1806,12 @@ final class WSS_WooCommerce_Bookings {
             // В WooCommerce Bookings часто есть общие правила времени вида "каждый день с 13:30".
             // Если в этом же товаре уже заведены конкретные даты экскурсии, такие общие правила
             // нельзя переносить на каждый день горизонта — иначе одна экскурсия получает сотни лишних дат.
-            if ($has_dated_rules && $is_generic_time && !$rule_has_dates) {
+            if ($has_dated_rules && $is_generic_time && !$rule_has_dates && $this->wc_booking_rule_is_bookable($rule)) {
                 $ignored_generic++;
                 continue;
             }
 
-            $dates = $this->get_dates_from_wc_booking_rule($rule, $months, !$has_dated_rules || $rule_has_dates);
+            $dates = $this->get_dates_from_wc_booking_rule($rule, $months, !$has_dated_rules || $rule_has_dates || !$this->wc_booking_rule_is_bookable($rule));
             $time_ranges = $this->get_time_ranges_from_wc_booking_rule($rule, $duration);
             $bookable = $this->wc_booking_rule_is_bookable($rule);
 
@@ -1756,11 +1820,12 @@ final class WSS_WooCommerce_Bookings {
                 continue;
             }
 
+            $priority = (int)($rule['priority'] ?? 10);
             if (!$time_ranges) {
                 if (!$bookable) {
                     foreach ($dates as $date) {
                         $blocked[] = [
-                            'date' => $date,
+                            'date' => $date, 'priority'=>$priority,
                             'start' => '',
                             'end' => '',
                         ];
@@ -1768,7 +1833,7 @@ final class WSS_WooCommerce_Bookings {
                 } else {
                     foreach ($dates as $date) {
                         $slots[] = [
-                            'date' => $date,
+                            'date' => $date, 'priority'=>$priority,
                             'start' => self::ALL_DAY_START,
                             'end' => self::ALL_DAY_END,
                             'capacity' => $capacity,
@@ -1783,7 +1848,7 @@ final class WSS_WooCommerce_Bookings {
                 foreach ($time_ranges as $range) {
                     if ($bookable) {
                         $slots[] = [
-                            'date' => $date,
+                            'date' => $date, 'priority'=>$priority,
                             'start' => $range['start'],
                             'end' => $range['end'],
                             'capacity' => $capacity,
@@ -1791,7 +1856,7 @@ final class WSS_WooCommerce_Bookings {
                         ];
                     } else {
                         $blocked[] = [
-                            'date' => $date,
+                            'date' => $date, 'priority'=>$priority,
                             'start' => $range['start'],
                             'end' => $range['end'],
                         ];
@@ -1803,7 +1868,9 @@ final class WSS_WooCommerce_Bookings {
         $unique_slots = [];
         foreach ($slots as $slot) {
             $key = $slot['date'] . '|' . $slot['start'] . '|' . $slot['end'];
-            $unique_slots[$key] = $slot;
+            if (!isset($unique_slots[$key]) || $slot['priority'] < $unique_slots[$key]['priority']) {
+                $unique_slots[$key] = $slot;
+            }
         }
 
         return [
@@ -1869,6 +1936,18 @@ final class WSS_WooCommerce_Bookings {
         $horizon = clone $today;
         $horizon->modify('+' . max(1, $months) . ' months');
 
+        if ($allow_generic_repeating && $type==='days' && !$this->wc_booking_rule_is_bookable($rule)) {
+            $from = (int)($rule['from'] ?? 0);
+            $to = (int)($rule['to'] ?? 0);
+            if ($from<1 || $to>7 || $to<$from) {
+                throw new RuntimeException('weekday');
+            }
+            $dates = [];
+            for ($day=$from;$day<=$to;$day++) {
+                $dates = array_merge($dates,$this->dates_for_weekday($day,$today,$horizon));
+            }
+            return $dates;
+        }
         if ($allow_generic_repeating && preg_match('/^time:(\d)$/', $type, $matches)) {
             return $this->dates_for_weekday((int) $matches[1], $today, $horizon);
         }
@@ -2066,7 +2145,7 @@ final class WSS_WooCommerce_Bookings {
 
         return array_values(array_filter($slots, function ($slot) use ($blocked) {
             foreach ($blocked as $block) {
-                if ($slot['date'] !== $block['date']) {
+                if ($slot['date'] !== $block['date'] || ($slot['priority'] ?? 10) < ($block['priority'] ?? 10)) {
                     continue;
                 }
 
@@ -2107,6 +2186,7 @@ final class WSS_WooCommerce_Bookings {
             ],
         ]);
 
+        if ($wpdb->last_error) { throw new RuntimeException('read'); }
         if (!$bookings) {
             return 0;
         }
@@ -2127,24 +2207,18 @@ final class WSS_WooCommerce_Bookings {
             }
 
             $start = $this->parse_wc_booking_datetime(get_post_meta($booking_id, '_booking_start', true));
-            if (!$start) {
-                continue;
-            }
+            if (!$start) { throw new RuntimeException('unmatched'); }
 
             $date = $start->format('Y-m-d');
             $time = $start->format('H:i:s');
             $slot_id = $this->find_slot_id_for_imported_booking($product_id, $date, $time);
             if (!$slot_id) {
+                if ($date >= current_time('Y-m-d')) { throw new RuntimeException('unmatched'); }
                 continue;
             }
 
             $qty = $this->get_wc_booking_reserved_quantity($booking_id);
-            $wpdb->query($wpdb->prepare(
-                "UPDATE {$table} SET booked = booked + %d, updated_at = %s WHERE id = %d",
-                $qty,
-                current_time('mysql'),
-                $slot_id
-            ));
+            $this->import_counts[$slot_id] = ($this->import_counts[$slot_id] ?? 0) + $qty;
             $reserved += $qty;
         }
 
@@ -2326,13 +2400,23 @@ final class WSS_WooCommerce_Bookings {
         return $types;
     }
 
-    private function save_ticket_types(int $product_id, string $text): void {
+    private function save_ticket_types(int $product_id, string $text): bool {
+        $precision = max(0, min(8, wc_get_price_decimals()));
+        foreach (preg_split('/\R/u', $text) as $line) {
+            if (trim($line) === '') { continue; }
+            $pair = explode('|', $line);
+            $pattern = '/^[0-9]{1,10}' . ($precision ? '(?:[.,][0-9]{1,' . $precision . '})?' : '') . '$/D';
+            if (count($pair) !== 2 || sanitize_text_field(trim($pair[0])) === '' || !preg_match($pattern, trim($pair[1]))) {
+                return false;
+            }
+        }
         $types = $this->parse_ticket_types_text($text);
         if (!$types) {
             delete_post_meta($product_id, self::PRODUCT_META_TICKET_TYPES);
-            return;
+            return true;
         }
         update_post_meta($product_id, self::PRODUCT_META_TICKET_TYPES, $types);
+        return true;
     }
 
     private function get_ticket_types(int $product_id): array {
@@ -2452,63 +2536,80 @@ final class WSS_WooCommerce_Bookings {
         if (!function_exists('wc_get_orders')) {
             return [];
         }
-        $orders = wc_get_orders([
-            'limit' => 300,
-            'status' => ['pending', 'processing', 'completed', 'on-hold'],
-            'orderby' => 'date',
-            'order' => 'DESC',
-            'return' => 'objects',
-        ]);
-        $rows = [];
-        foreach ($orders as $order) {
-            if (!$order || !is_a($order, 'WC_Order')) {
-                continue;
+        return iterator_to_array($this->guest_stream($date,$product_id),false);
+    }
+
+    private function guest_stream(string $date, int $product_id): Generator {
+        $page = 1;
+        do {
+            $orders = wc_get_orders([
+                'limit' => 100,
+                'page' => $page++,
+                'status' => ['pending', 'processing', 'completed', 'on-hold'],
+                'orderby' => 'ID',
+                'order' => 'DESC',
+                'return' => 'objects',
+            ]);
+
+            foreach ($orders as $order) {
+                if (!$order || !is_a($order, 'WC_Order')) {
+                    continue;
+                }
+                foreach ($order->get_items() as $item) {
+                    $slot_id = (int) $item->get_meta('_wss_booking_slot_id', true);
+                    if (!$slot_id) {
+                        continue;
+                    }
+                    $slot = $this->get_slot($slot_id);
+                    if (!$slot) {
+                        continue;
+                    }
+                    if ($product_id > 0 && (int) $slot->product_id !== $product_id) {
+                        continue;
+                    }
+                    if ($date !== '' && (string) $slot->slot_date !== $date) {
+                        continue;
+                    }
+                    $qty = (int)$item->get_quantity() - absint($order->get_qty_refunded_for_item($item->get_id()));
+                    if ($qty <= 0) { continue; }
+                    yield [
+                        'order_id' => $order->get_id(),
+                        'status' => wc_get_order_status_name($order->get_status()),
+                        'name' => trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name()),
+                        'phone' => $order->get_billing_phone(),
+                        'email' => $order->get_billing_email(),
+                        'product' => get_the_title((int) $slot->product_id),
+                        'product_id' => (int) $slot->product_id,
+                        'date' => (string) $slot->slot_date,
+                        'time' => $this->is_all_day_slot($slot) ? __( 'Весь день', 'wss-wc-bookings' ) : $this->format_time($slot->start_time) . '–' . $this->format_time($slot->end_time),
+                        'qty' => $qty,
+                        'tickets' => (string) $item->get_meta('Билеты', true),
+                    ];
+                }
             }
-            foreach ($order->get_items() as $item) {
-                $slot_id = (int) $item->get_meta('_wss_booking_slot_id', true);
-                if (!$slot_id) {
-                    continue;
-                }
-                $slot = $this->get_slot($slot_id);
-                if (!$slot) {
-                    continue;
-                }
-                if ($product_id > 0 && (int) $slot->product_id !== $product_id) {
-                    continue;
-                }
-                if ($date !== '' && (string) $slot->slot_date !== $date) {
-                    continue;
-                }
-                $rows[] = [
-                    'order_id' => $order->get_id(),
-                    'status' => wc_get_order_status_name($order->get_status()),
-                    'name' => trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name()),
-                    'phone' => $order->get_billing_phone(),
-                    'email' => $order->get_billing_email(),
-                    'product' => get_the_title((int) $slot->product_id),
-                    'product_id' => (int) $slot->product_id,
-                    'date' => (string) $slot->slot_date,
-                    'time' => $this->is_all_day_slot($slot) ? __( 'Весь день', 'wss-wc-bookings' ) : $this->format_time($slot->start_time) . '–' . $this->format_time($slot->end_time),
-                    'qty' => (int) $item->get_quantity(),
-                    'tickets' => (string) $item->get_meta('Билеты', true),
-                ];
-            }
-        }
-        return $rows;
+        } while (count($orders) === 100);
     }
 
     private function export_guests_csv(): void {
         $date = isset($_GET['wss_date']) ? sanitize_text_field(wp_unslash($_GET['wss_date'])) : '';
         $product_id = isset($_GET['product_id']) ? absint($_GET['product_id']) : 0;
-        $rows = $this->get_guest_rows($date, $product_id);
+        $rows = $this->guest_stream($date, $product_id);
         nocache_headers();
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=wss-booking-guests-' . ($date ?: current_time('Y-m-d')) . '.csv');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, [__( 'Заказ', 'wss-wc-bookings' ), __( 'Статус', 'wss-wc-bookings' ), __( 'Имя', 'wss-wc-bookings' ), __( 'Телефон', 'wss-wc-bookings' ), 'Email', __( 'Экскурсия', 'wss-wc-bookings' ), __( 'Дата', 'wss-wc-bookings' ), __( 'Время', 'wss-wc-bookings' ), __( 'Кол-во', 'wss-wc-bookings' ), __( 'Билеты', 'wss-wc-bookings' )], ';');
+        fputcsv($out, [__( 'Заказ', 'wss-wc-bookings' ), __( 'Статус', 'wss-wc-bookings' ), __( 'Имя', 'wss-wc-bookings' ), __( 'Телефон', 'wss-wc-bookings' ), 'Email', __( 'Экскурсия', 'wss-wc-bookings' ), __( 'Дата', 'wss-wc-bookings' ), __( 'Время', 'wss-wc-bookings' ), __( 'Кол-во', 'wss-wc-bookings' ), __( 'Билеты', 'wss-wc-bookings' )], ';', '"', '');
+        $written = 0;
         foreach ($rows as $row) {
-            fputcsv($out, [$row['order_id'], $row['status'], $row['name'], $row['phone'], $row['email'], $row['product'], $this->format_date($row['date']), $row['time'], $row['qty'], $row['tickets']], ';');
+            if (++$written % 100 === 0 && wp_cache_supports('flush_runtime')) {
+                wp_cache_flush_runtime();
+            }
+            foreach ($row as &$field) {
+                if (is_string($field) && preg_match('/^[\x00-\x20]*[=+@-]/', $field)) { $field = "'" . $field; }
+            }
+            unset($field);
+            fputcsv($out, [$row['order_id'], $row['status'], $row['name'], $row['phone'], $row['email'], $row['product'], $this->format_date($row['date']), $row['time'], $row['qty'], $row['tickets']], ';', '"', '');
         }
         exit;
     }
@@ -2611,6 +2712,7 @@ final class WSS_WooCommerce_Bookings {
         echo '<div class="wrap wss-bookings-admin">';
         echo '<h1>WSS WooCommerce Bookings</h1>';
         $this->render_admin_tabs(self::ADMIN_PAGE_MAIN);
+        WSS_Booking_Review::panel();
         echo __( '<p class="description">Расписание слотов, календарь дат в админке и на сайте, кнопки времени, вместимость и запись бронирования в заказ WooCommerce.', 'wss-wc-bookings' ) . ($this->is_pro_active() ? __( ' Pro активен: доступны массовые действия, блокировки, календарь броней, билеты и экспорт гостей.', 'wss-wc-bookings' ) : __( ' Расширенные функции доступны в Pro.', 'wss-wc-bookings' )) . '</p>';
 
         if ($message) {
@@ -3139,7 +3241,27 @@ final class WSS_WooCommerce_Bookings {
         echo '<input type="hidden" name="wss_booking_action" value="import_wc_bookings">';
         echo __( '<p><label>Горизонт для повторяющихся правил, месяцев<br><input type="number" name="import_months" min="1" max="60" step="1" value="24"></label></p>', 'wss-wc-bookings' );
         echo __( '<p class="description">Для правил с конкретными датами будут импортированы сами даты. Для повторяющихся недельных правил будет создано расписание от текущей даты на указанный срок. Если у опубликованной услуги не найдено расписание по времени, будут созданы дневные слоты без указания времени.</p>', 'wss-wc-bookings' );
-        echo __( '<p class="wss-bookings-warning">Перед импортом текущие WSS-слоты у импортируемых активных товаров будут удалены и заменены расписанием из WooCommerce Bookings. Слоты и метки у черновиков, приватных, скрытых и архивных товаров будут очищены.</p>', 'wss-wc-bookings' );
+        try {
+            $issues = $this->import_links();
+            $run = get_option('wss_booking_import_state', []);
+            if (in_array($run['state'] ?? '', ['running','failed'], true)) {
+                echo '<p>Предыдущий импорт не завершён или ещё выполняется. После проверки можно повторить импорт с тем же горизонтом (мес.) — ' . (int)$run['months'] . '.</p>';
+            }
+            if ($issues) {
+                echo '<p>Сначала сверьте заказы без корректного слота (до 20 примеров) — ' . esc_html(implode(', ', $issues)) . '</p>';
+            } else {
+                echo '<p>Связи активных заказов проверены. Занятые слоты защищены. Устаревшие свободные интервалы закрываются.</p>';
+            }
+        } catch (Throwable $error) {
+            echo '<p>Не удалось проверить связи. Импорт будет остановлен при ошибке проверки.</p>';
+        }
+        echo '<p>Общий ресурс делится поровну между товарами при синхронном импорте. Остаток получают товары с меньшим ID. Для каждого товара действует отдельная квота без передачи свободных мест.</p>';
+        echo '<p>'.esc_html(self::batch_summary()).'</p>';
+        submit_button('Запустить фоновый импорт','primary','wss_background',false);
+        if (in_array(get_option(self::BATCH,[])['state'] ?? '', ['running','failed'],true)) {
+            submit_button('Продолжить с последнего товара','secondary','wss_resume',false);
+        }
+        echo '<p>В фоне каждый товар сохраняется отдельно. Обновите страницу для проверки. Ниже доступен синхронный импорт для небольших каталогов.</p>';
         submit_button(__( 'Импортировать расписание из WooCommerce Bookings', 'wss-wc-bookings' ), 'primary', '', false);
         echo '</form>';
         echo '</div>';
@@ -3183,11 +3305,11 @@ final class WSS_WooCommerce_Bookings {
         echo '<div class="wss-bookings-card wss-bookings-card-danger">';
         echo __( '<h2>Удалить всё расписание WSS</h2>', 'wss-wc-bookings' );
         echo __( '<p><strong>Сейчас слотов в WSS Bookings:</strong> ', 'wss-wc-bookings' ) . esc_html((string) $total_slots) . '</p>';
-        echo __( '<p class="wss-bookings-danger-text">Это действие удалит все слоты расписания из нового плагина WSS WooCommerce Bookings для всех товаров. Заказы WooCommerce и сами товары удалены не будут.</p>', 'wss-wc-bookings' );
+        echo __( '<p class="wss-bookings-danger-text">Это действие удалит только свободные слоты без связей с заказами из нового плагина WSS WooCommerce Bookings для всех товаров. Заказы WooCommerce и сами товары удалены не будут.</p>', 'wss-wc-bookings' );
         echo '<form method="post" class="wss-bookings-danger-form">';
         wp_nonce_field('wss_wc_bookings_action');
         echo '<input type="hidden" name="wss_booking_action" value="delete_all_slots">';
-        echo __( '<p><label><input type="checkbox" name="confirm_delete_all" value="1"> Я понимаю, что будут удалены все расписания WSS для всех товаров.</label></p>', 'wss-wc-bookings' );
+        echo __( '<p><label><input type="checkbox" name="confirm_delete_all" value="1"> Я понимаю, что будут удалены свободные интервалы без привязок WSS для всех товаров.</label></p>', 'wss-wc-bookings' );
         echo __( '<p><label>Введите <strong>УДАЛИТЬ</strong> для подтверждения<br><input type="text" name="confirm_delete_text" autocomplete="off"></label></p>', 'wss-wc-bookings' );
         submit_button(__( 'Удалить всё расписание', 'wss-wc-bookings' ), 'delete', '', false);
         echo '</form>';
@@ -3269,24 +3391,35 @@ final class WSS_WooCommerce_Bookings {
         $today = current_time('Y-m-d');
         $now_time = current_time('H:i:s');
 
-        $sql = $wpdb->prepare(
-            "SELECT * FROM {$table}
-             WHERE product_id = %d
-               AND status = 'open'
-               AND capacity > booked
-               AND (slot_date > %s OR (slot_date = %s AND (start_time >= %s OR note = %s)))
-             ORDER BY slot_date ASC, start_time ASC
-             LIMIT 400",
-            $product_id,
-            $today,
-            $today,
-            $now_time,
-            self::ALL_DAY_NOTE
-        );
-
-        $rows = $wpdb->get_results($sql);
-        $rows = is_array($rows) ? $rows : [];
-        return $this->is_pro_active() ? $this->filter_unblocked_slots($rows, $product_id) : $rows;
+        $blocks = self::blocks_table_name();
+        $available = " FROM {$table} s
+             WHERE s.product_id = %d AND s.status = 'open' AND s.capacity > s.booked
+               AND (s.slot_date > %s OR (s.slot_date = %s AND (s.start_time >= %s OR s.note = %s)))
+               AND NOT EXISTS (SELECT 1 FROM {$blocks} b WHERE b.product_id IN (0,s.product_id)
+                 AND (b.block_date=s.slot_date OR (b.weekday=WEEKDAY(s.slot_date)+1 AND s.slot_date BETWEEN b.date_from AND b.date_to)))";
+        $params = [$product_id, $today, $today, $now_time, self::ALL_DAY_NOTE];
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT s.* {$available} ORDER BY s.slot_date,s.start_time,s.id LIMIT 400", $params
+        ));
+        if (!is_array($rows)) {
+            return [];
+        }
+        // Keep a deep link from the schedule usable beyond the first 400 results.
+        $target = isset($_GET['wss_booking_slot_id']) && is_scalar($_GET['wss_booking_slot_id'])
+            ? absint(wp_unslash($_GET['wss_booking_slot_id'])) : 0;
+        if ($target && count($rows) === 400 && !in_array($target, array_map('intval', wp_list_pluck($rows, 'id')), true)) {
+            $params[] = $target;
+            $extra = $wpdb->get_row($wpdb->prepare("SELECT s.* {$available} AND s.id=%d", $params));
+            if ($extra) {
+                $rows[] = $extra;
+            }
+        }
+        $zone = wp_timezone();
+        return array_values(array_filter($rows, static function ($row) use ($zone) {
+            $stamp = $row->slot_date . ' ' . $row->start_time;
+            $local = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $stamp, $zone);
+            return $local && $local->format('Y-m-d H:i:s') === $stamp;
+        }));
     }
 
     private function get_slot(int $slot_id) {
@@ -3476,10 +3609,15 @@ final class WSS_WooCommerce_Bookings {
             return false;
         }
 
-        if ($this->is_pro_active() && $this->is_date_blocked($product_id, (string) $slot->slot_date)) {
+        if ($this->is_date_blocked($product_id, (string) $slot->slot_date)) {
             return false;
         }
 
+        $stamp = $slot->slot_date . ' ' . $slot->start_time;
+        $local = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $stamp, wp_timezone());
+        if (!$local || $local->format('Y-m-d H:i:s') !== $stamp) {
+            return false;
+        }
         $available = max(0, (int) $slot->capacity - (int) $slot->booked);
         return $available >= $requested_qty;
     }
@@ -3715,72 +3853,192 @@ final class WSS_WooCommerce_Bookings {
     }
 
     public function reserve_order_slots(int $order_id): void {
-        $order = wc_get_order($order_id);
-        if (!$order || $order->get_meta(self::ORDER_META_RESERVED) === 'yes') {
-            return;
-        }
+        $this->sync_slots($order_id, 'reserve');
+    }
 
-        $map = [];
-        foreach ($order->get_items() as $item) {
-            $slot_id = (int) $item->get_meta('_wss_booking_slot_id', true);
-            if (!$slot_id) {
-                continue;
-            }
-            $qty = max(1, (int) $item->get_quantity());
-            if (!isset($map[$slot_id])) {
-                $map[$slot_id] = 0;
-            }
-            $map[$slot_id] += $qty;
+    public function reserve_payment_slots($order): void {
+        if ($order instanceof WC_Order) {
+            $this->sync_slots($order->get_id(), 'pay');
         }
+    }
 
-        if (!$map) {
-            return;
+    /** WooCommerce catches this exception, records a private note and returns false. */
+    public function confirm_booking_payment(int $order_id): void {
+        try {
+            $this->sync_slots($order_id, 'confirm');
+        } catch (RuntimeException $error) {
+            throw new RuntimeException(__('Бронь не подтверждена. Сверьте платёж у провайдера перед повторной оплатой или возвратом.', 'wss-wc-bookings'));
         }
-
-        global $wpdb;
-        $table = self::table_name();
-        foreach ($map as $slot_id => $qty) {
-            $wpdb->query($wpdb->prepare(
-                "UPDATE {$table} SET booked = booked + %d, updated_at = %s WHERE id = %d",
-                $qty,
-                current_time('mysql'),
-                $slot_id
-            ));
-        }
-
-        $order->update_meta_data(self::ORDER_META_RESERVED, 'yes');
-        $order->update_meta_data(self::ORDER_META_RESERVED_MAP, $map);
-        $order->save();
     }
 
     public function release_order_slots(int $order_id): void {
-        $order = wc_get_order($order_id);
-        if (!$order || $order->get_meta(self::ORDER_META_RESERVED) !== 'yes') {
-            return;
-        }
+        $this->sync_slots($order_id, 'release');
+    }
 
-        $map = $order->get_meta(self::ORDER_META_RESERVED_MAP, true);
-        if (!is_array($map)) {
-            $map = [];
-        }
+    public function reconcile_refund(int $order_id): void {
+        $this->sync_slots($order_id, 'refund');
+    }
 
-        if (!$map) {
-            return;
-        }
-
+    /** Serialize callbacks for one order. Different orders compete on InnoDB slot rows. */
+    private function sync_slots(int $order_id, string $mode): void {
         global $wpdb;
-        $table = self::table_name();
-        foreach ($map as $slot_id => $qty) {
-            $wpdb->query($wpdb->prepare(
-                "UPDATE {$table} SET booked = GREATEST(0, booked - %d), updated_at = %s WHERE id = %d",
-                absint($qty),
-                current_time('mysql'),
-                absint($slot_id)
-            ));
+        $order = wc_get_order($order_id);
+        if (!$order instanceof WC_Order) {
+            return;
+        }
+        $release = in_array($mode, ['release', 'refund'], true);
+        $items = [];
+        foreach ($order->get_items() as $item_id => $item) {
+            $slot = absint($item->get_meta('_wss_booking_slot_id', true));
+            if ($slot) {
+                $items[$item_id] = [$slot, $item->get_product_id(), (int) $item->get_quantity()];
+            }
+        }
+        if (!$items && !$order->get_meta(self::ORDER_META_RESERVED_MAP)) {
+            return;
         }
 
-        $order->update_meta_data(self::ORDER_META_RESERVED, 'released');
-        $order->save();
+        $name = 'wss_booking_' . md5(DB_NAME . ':' . $wpdb->prefix . ':' . $order_id);
+        $locked = '1' === (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,5)', $name));
+        $transaction = false;
+        $outer = false;
+        try {
+            if (!$locked) {
+                throw new RuntimeException('lock');
+            }
+            // A cancellation may have completed while this callback waited for the lock.
+            if ($mode === 'confirm') {
+                $order = wc_get_order($order_id);
+                if (!$order instanceof WC_Order) {
+                    throw new RuntimeException('missing');
+                }
+                if ($order->is_paid()) {
+                    return;
+                }
+                if (!$order->has_status(['pending', 'on-hold', 'failed'])) {
+                    throw new RuntimeException('inactive');
+                }
+            }
+            $order->read_meta_data(true);
+            $state = $order->get_meta(self::ORDER_META_RESERVED, true);
+            if ($mode === 'confirm' && $order->has_status('failed') && $state !== 'yes') {
+                throw new RuntimeException('retry_required');
+            }
+            $old = $state === 'yes' ? $order->get_meta(self::ORDER_META_RESERVED_MAP, true) : [];
+            if (!is_array($old) || ($state === 'yes' && !$old)) {
+                throw new RuntimeException('map');
+            }
+            if ($release && !$old) {
+                return;
+            }
+            if (!$release && ($order->has_status(['cancelled','refunded']) ||
+                (($mode !== 'pay' && $state === 'released') || ($mode === 'reserve' && $order->has_status('failed'))))) {
+                throw new RuntimeException('inactive');
+            }
+            $wanted = $products = [];
+            if ($mode !== 'release') {
+                foreach ($items as $item_id => [$slot, $product, $quantity]) {
+                    if (isset($products[$slot]) && $products[$slot] !== $product) {
+                        throw new RuntimeException('product');
+                    }
+                    $products[$slot] = $product;
+                    $qty = max(0, $quantity - absint($order->get_qty_refunded_for_item($item_id)));
+                    if ($qty) {
+                        $wanted[$slot] = ($wanted[$slot] ?? 0) + $qty;
+                    }
+                }
+            }
+            if ($mode === 'refund') {
+                // A monetary refund without a quantity must not free a place.
+                foreach ($wanted as $id => $qty) {
+                    $wanted[$id] = min($qty, (int) ($old[$id] ?? 0));
+                }
+                $wanted = array_filter($wanted);
+            }
+            if ($wanted == $old) {
+                return;
+            }
+
+            $table = self::table_name();
+            $engine = $wpdb->get_var($wpdb->prepare(
+                'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table
+            ));
+            if (strtoupper((string) $engine) !== 'INNODB') {
+                throw new RuntimeException('storage');
+            }
+            $active = $wpdb->get_var('SELECT @@session.in_transaction');
+            $outer = (bool) $active;
+            // Scope READ COMMITTED to our next transaction only. Slot writes still use locking reads.
+            if ($active === '0' && false === $wpdb->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')) {
+                throw new RuntimeException('isolation');
+            }
+            if ($active === null || false === $wpdb->query($outer ? 'SAVEPOINT wss_slot_write' : 'START TRANSACTION')) {
+                throw new RuntimeException('begin');
+            }
+            $transaction = true;
+            $ids = array_unique(array_merge(array_keys($old), array_keys($wanted)));
+            sort($ids, SORT_NUMERIC);
+            foreach ($ids as $id) {
+                $delta = (int) ($wanted[$id] ?? 0) - (int) ($old[$id] ?? 0);
+                if (!$delta) {
+                    continue;
+                }
+                if ($delta > 0) {
+                    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id=%d FOR UPDATE", $id));
+                    if (!$this->is_active_product($products[$id]) || !$this->slot_can_accept($row, $products[$id], $delta) || $wpdb->last_error) {
+                        throw new RuntimeException('unavailable');
+                    }
+                    $this->check_pool_limit($row,$delta);
+                    $sql = $wpdb->prepare("UPDATE {$table} SET booked=booked+%d, updated_at=%s
+                        WHERE id=%d AND product_id=%d AND status='open' AND booked+%d<=capacity",
+                        $delta, current_time('mysql'), $id, $products[$id], $delta);
+                } else {
+                    $sql = $wpdb->prepare("UPDATE {$table} SET booked=booked-%d, updated_at=%s
+                        WHERE id=%d AND booked>=%d", -$delta, current_time('mysql'), $id, -$delta);
+                }
+                if (1 !== $wpdb->query($sql)) {
+                    throw new RuntimeException('counter');
+                }
+            }
+            $flag = $wanted ? 'yes' : 'released';
+            if ($wanted && !$old) {
+                $order->update_meta_data('_wss_booking_held_at', time());
+            }
+            $order->update_meta_data(self::ORDER_META_RESERVED_MAP, $wanted);
+            $order->update_meta_data(self::ORDER_META_RESERVED, $flag);
+            $order->save_meta_data();
+            $order->read_meta_data(true);
+            if ($order->get_meta(self::ORDER_META_RESERVED) !== $flag ||
+                $order->get_meta(self::ORDER_META_RESERVED_MAP) != $wanted ||
+                false === $wpdb->query($outer ? 'RELEASE SAVEPOINT wss_slot_write' : 'COMMIT')) {
+                throw new RuntimeException('commit');
+            }
+            $transaction = false;
+        } catch (Throwable $e) {
+            if ($transaction) {
+                $wpdb->query($outer ? 'ROLLBACK TO SAVEPOINT wss_slot_write' : 'ROLLBACK');
+                $order->read_meta_data(true);
+            }
+            if ($release) {
+                wc_get_logger()->error('Reservation reconciliation failed for order ' . $order_id, ['source'=>'wss-wc-bookings']);
+                $order->add_order_note(__('Проверьте возврат мест. Автоматическое изменение резерва не выполнено.', 'wss-wc-bookings'));
+                return;
+            }
+            $message = __('Не удалось забронировать все места. Обновите расписание и выберите доступное время.', 'wss-wc-bookings');
+            if (doing_action('woocommerce_store_api_checkout_order_processed') && class_exists(\Automattic\WooCommerce\StoreApi\Exceptions\RouteException::class)) {
+                throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException('wss_no_capacity', $message, 409);
+            }
+            throw new RuntimeException($message);
+        } finally {
+            if ($locked) {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+            }
+        }
+        if ($wanted) {
+            WSS_Booking_Review::watch($order);
+        } else {
+            wp_clear_scheduled_hook(WSS_Booking_Review::HOLD, [$order_id]);
+        }
     }
 
     private function format_date(string $date): string {
@@ -3839,3 +4097,30 @@ WSS_WooCommerce_Bookings::instance();
 if ( class_exists( 'WSS_WC_Bookings_Free_Updater' ) ) {
     new WSS_WC_Bookings_Free_Updater( __FILE__, WSS_WooCommerce_Bookings::VERSION, 'https://website-support.ru/plugins/wss-woocommerce-bookings/' );
 }
+
+// Limit the table adapter to this plugin's own administration screens.
+add_action(
+    'admin_enqueue_scripts',
+    static function (): void {
+        global $plugin_page;
+        $screens = array( 'wss-wc-bookings', 'wss-wc-bookings-tools', 'wss-wc-bookings-blocks', 'wss-wc-bookings-calendar', 'wss-wc-bookings-settings', 'wss-wc-bookings-guests' );
+        if ( is_network_admin() || is_user_admin() || ! in_array( $plugin_page ?? '', $screens, true )
+            || ! current_user_can( 'manage_woocommerce' ) || wp_script_is( 'wux-native-2', 'enqueued' ) ) {
+            return;
+        }
+        add_filter(
+            'admin_body_class',
+            static function ( $classes ) {
+                return $classes . ' wux-native ';
+            }
+        );
+        wp_enqueue_style( 'wux-native-2', plugins_url( 'wux-native.css', __FILE__ ), array(), '2.0.0' );
+        wp_enqueue_script( 'wux-native-2', plugins_url( 'wux-native.js', __FILE__ ), array(), '2.0.0', true );
+        wp_localize_script(
+            'wux-native-2',
+            'wuxNativeTable',
+            array( 'label' => 0 === strpos( determine_locale(), 'ru' ) ? 'Прокручиваемая таблица' : 'Scrollable table' )
+        );
+    },
+    30
+);

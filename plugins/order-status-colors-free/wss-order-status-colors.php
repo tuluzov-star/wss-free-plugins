@@ -3,7 +3,7 @@
  * Plugin Name: WSS Order Status Colors for WooCommerce
  * Plugin URI: https://website-support.ru/plugins/order-status-colors-for-woocommerce/
  * Description: Цветовое выделение заказов WooCommerce в админке в зависимости от статуса заказа.
- * Version: 1.1.8
+ * Version: 1.1.9
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/order-status-colors-for-woocommerce/
@@ -12,7 +12,7 @@
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * WC requires at least: 5.0
- * WC tested up to: 11.1
+ * WC tested up to: 11.4
  * Requires Plugins: woocommerce
  */
 
@@ -25,7 +25,7 @@ WSS_Plugin_I18n_202609::register(__FILE__, 'wss-order-status-colors');
 require_once __DIR__ . '/includes/class-wss-update-cache-control.php';
 WSS_Update_Cache_Control_20260915::register( 'wss_osc_free_update_info' );
 
-define( 'WSS_OSC_VERSION', '1.1.8' );
+define( 'WSS_OSC_VERSION', '1.1.9' );
 define( 'WSS_OSC_FILE', __FILE__ );
 define( 'WSS_OSC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSS_OSC_URL', plugin_dir_url( __FILE__ ) );
@@ -531,3 +531,29 @@ final class WSS_Order_Status_Colors {
 
 WSS_Order_Status_Colors::instance();
 
+// Limit the table adapter to this plugin's own administration screens.
+add_action(
+    'admin_enqueue_scripts',
+    static function (): void {
+        global $plugin_page;
+        $screens = array( 'wss-order-status-colors' );
+        if ( is_network_admin() || is_user_admin() || ! in_array( $plugin_page ?? '', $screens, true )
+            || ! current_user_can( 'manage_woocommerce' ) || wp_script_is( 'wux-native-2', 'enqueued' ) ) {
+            return;
+        }
+        add_filter(
+            'admin_body_class',
+            static function ( $classes ) {
+                return $classes . ' wux-native ';
+            }
+        );
+        wp_enqueue_style( 'wux-native-2', plugins_url( 'wux-native.css', __FILE__ ), array(), '2.0.0' );
+        wp_enqueue_script( 'wux-native-2', plugins_url( 'wux-native.js', __FILE__ ), array(), '2.0.0', true );
+        wp_localize_script(
+            'wux-native-2',
+            'wuxNativeTable',
+            array( 'label' => 0 === strpos( determine_locale(), 'ru' ) ? 'Прокручиваемая таблица' : 'Scrollable table' )
+        );
+    },
+    30
+);

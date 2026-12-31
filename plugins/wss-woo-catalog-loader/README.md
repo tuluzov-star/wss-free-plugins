@@ -24,11 +24,11 @@ Tested with the production implementation that the plugin was originally built f
 
 ## Updates
 
-Version 1.1.1 adds WordPress-native WSS update discovery. Install 1.1.1 manually over 1.1.0 (same plugin directory); do not uninstall the older version. The updater reads the public WSS GitHub manifest directly and compares the installed version locally. It rejects unexpected products, versions and package paths. No license, registration, site URL or Website Support update gateway is required. Discovery depends on GitHub availability and normal WordPress update checks.
+WordPress can discover updates automatically from version 1.1.1 onward. For version 1.1.0, upload the latest ZIP once and choose to replace the installed version. Keep the existing plugin directory and settings. The updater reads the public WSS GitHub manifest directly and compares the installed version locally. It rejects unexpected products, versions and package paths. No license, registration, site URL or Website Support update gateway is required. Discovery depends on GitHub availability and normal WordPress update checks.
 
 ## Installation
 
-1. Download `wss-woo-catalog-loader.zip`.
+1. Download the latest versioned ZIP from the [Catalog Loader product page](https://website-support.ru/plugins/wss-woo-catalog-loader/).
 2. In WordPress open **Plugins → Add New → Upload Plugin**.
 3. Upload and activate the ZIP.
 4. Open **WooCommerce → Catalog Loader**.
