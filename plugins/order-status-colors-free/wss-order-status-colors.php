@@ -227,11 +227,7 @@ final class WSS_Order_Status_Colors {
 			'before'
 		);
 
-		wp_add_inline_script(
-			'wss-osc-admin',
-			wss_osc_get_admin_inline_script(),
-			'after'
-		);
+		wp_add_inline_script( 'wss-osc-admin', wss_osc_get_admin_inline_script(), 'after' );
 
 		$css = '
 			.wp-list-table tr.wss-osc-colored-row > th,
