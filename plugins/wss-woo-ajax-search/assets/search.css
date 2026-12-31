@@ -1,0 +1,43 @@
+/* WSS frontend — isolated styles and theme-safe controls. */
+.wss-woo-search{position:relative;z-index:30;width:100%;max-width:100%;font:inherit;color:var(--wss-field-text,#222)}
+/* Raise the entire widget stacking context while suggestions are open.
+ * Otherwise a later search field (e.g. the one on the results page) with
+ * z-index:30 paints over the header dropdown even when the dropdown itself
+ * has a much larger z-index. Keep the normal widget order when closed. */
+.wss-woo-search[data-wss-woo-search].is-open{z-index:1000}
+.wss-woo-search,.wss-woo-search *{box-sizing:border-box}
+.wss-woo-search .wss-woo-search__form{position:relative;display:block;width:100%;height:auto;min-height:46px;margin:0;padding:0;border:0;background:transparent}
+.wss-woo-search .wss-woo-search__input{display:block;width:100%;height:46px;min-height:46px;min-width:0;margin:0;padding:9px 82px 9px 14px;border:1px solid var(--wss-field-border,#d6dce0);border-radius:5px;background:var(--wss-field-bg,#fff);color:var(--wss-field-text,#222);font:inherit;font-size:15px;line-height:24px;appearance:none;-webkit-appearance:none;box-shadow:none}
+.wss-woo-search .wss-woo-search__input::placeholder{color:var(--wss-placeholder,#858d94);opacity:1}
+.wss-woo-search .wss-woo-search__input:focus{outline:2px solid var(--wss-focus,#16a6c1);outline-offset:1px}
+.wss-woo-search .wss-woo-search__input::-webkit-search-cancel-button{display:none}
+/* Explicit dimensions and vertical centering resist generic theme button rules. */
+.wss-woo-search .wss-woo-search__clear,.wss-woo-search .wss-woo-search__submit{position:absolute;top:50%;bottom:auto;left:auto;display:inline-flex;flex:none;align-items:center;justify-content:center;width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;max-height:34px;padding:7px;margin:0;border:0;border-radius:4px;transform:translateY(-50%);box-shadow:none;line-height:1;cursor:pointer;appearance:none;-webkit-appearance:none;vertical-align:middle}
+.wss-woo-search .wss-woo-search__clear{right:43px;background:var(--wss-clear-bg,#fff);color:var(--wss-clear-icon,#5c666b)}
+.wss-woo-search .wss-woo-search__submit{right:5px;background:var(--wss-submit-bg,#fff);color:var(--wss-submit-icon,#5c666b)}
+.wss-woo-search .wss-woo-search__clear[hidden]{display:none}
+.wss-woo-search .wss-woo-search__clear svg,.wss-woo-search .wss-woo-search__submit svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:2.2}
+.wss-woo-search .wss-woo-search__clear:hover,.wss-woo-search .wss-woo-search__submit:hover{filter:brightness(.9)}
+.wss-woo-search .wss-woo-search__clear:focus-visible,.wss-woo-search .wss-woo-search__submit:focus-visible{outline:2px solid var(--wss-focus,#16a6c1);outline-offset:1px}
+.wss-woo-search__dropdown{position:absolute;top:calc(100% + 3px);left:0;right:0;z-index:9999;overflow:auto;max-height:min(65vh,430px);background:var(--wss-dropdown-bg,#fff);border:1px solid var(--wss-dropdown-border,#d6dce0);border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.15);color:var(--wss-result-text,#202a30)}
+.wss-woo-search__dropdown[hidden]{display:none}
+.wss-woo-search__status{padding:11px 14px;color:var(--wss-muted,#657078);font-size:13px}
+.wss-woo-search__status:empty{display:none}
+.wss-woo-search__item{display:flex;align-items:center;min-height:58px;gap:12px;padding:6px 12px;border-bottom:1px solid var(--wss-dropdown-border,#d6dce0);color:var(--wss-result-text,#202a30);text-decoration:none!important;white-space:normal}
+.wss-woo-search__item:hover,.wss-woo-search__item:focus{background:var(--wss-result-hover,#f2f8fa);color:var(--wss-result-text,#202a30)}
+.wss-woo-search__image{display:block;width:46px;height:46px;max-width:46px;max-height:46px;flex:0 0 46px;object-fit:contain;background:var(--wss-dropdown-bg,#fff)}
+.wss-woo-search__image[hidden]{display:none}
+.wss-woo-search__item-body{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.wss-woo-search__name{font-size:14px;line-height:1.4}.wss-woo-search__name strong{font-weight:700}
+.wss-woo-search__type{font-size:11px;line-height:1.2;color:var(--wss-muted,#657078)}
+.wss-woo-search__price{font-size:13px;font-weight:600;color:var(--wss-price,#256b4d)}
+.wss-woo-search__excerpt{font-size:12px;line-height:1.4;color:var(--wss-muted,#657078)}
+.wss-woo-search__all{display:block;padding:12px 14px;text-align:center;text-decoration:none!important;color:var(--wss-link,#078eaa);font-size:14px}
+.wss-woo-search__all:hover{text-decoration:underline!important}
+.wss-woo-search__all[hidden]{display:none}
+.wss-woo-search__categories:empty{display:none}
+.wss-woo-search__group-heading{font-weight:700;font-size:12px;letter-spacing:.02em;padding:9px 14px 4px;color:var(--wss-muted,#657078)}
+.wss-woo-search__category{display:block;padding:7px 14px;text-decoration:none!important;color:var(--wss-link,#078eaa);font-size:14px}
+.wss-woo-search__category:hover,.wss-woo-search__category:focus{background:var(--wss-result-hover,#f2f8fa)}
+.wss-woo-search__suggestion{display:block;padding:10px 14px;font-size:13px;color:var(--wss-link,#078eaa);text-decoration:none}
+@media(max-width:600px){.wss-woo-search__dropdown{max-height:55vh}.wss-woo-search__item{padding:7px 10px}.wss-woo-search[data-mobile-fullscreen="1"].is-open .wss-woo-search__dropdown{position:fixed;top:10vh;bottom:1vh;left:8px;right:8px;max-height:none;z-index:99999;box-shadow:0 4px 0 100vmax rgba(0,0,0,.22)}}

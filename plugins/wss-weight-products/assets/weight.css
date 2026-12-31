@@ -1,0 +1,45 @@
+.wss-weight {
+	clear: both;
+	flex: 1 1 100%;
+	max-width: 34rem;
+	margin-block: .75rem 1rem;
+}
+.wss-weight label, .wss-weight output, .wss-weight small, .wss-weight-quantity {
+	display: block;
+	margin-block: .35rem;
+}
+.wss-weight label, .wss-weight-quantity {
+	font-weight: 600;
+}
+.wss-weight .wss-weight-controls {
+	display: flex;
+	align-items: stretch;
+	gap: .4rem;
+}
+.wss-weight-controls > button {
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	cursor: pointer;
+	padding: .3rem;
+}
+.wss-weight input.wss-weight-input, .wss-weight input.wss-weight-count {
+	max-width: 8rem;
+	width: 100%;
+	text-align: center;
+	padding: .4rem;
+	box-sizing: border-box;
+}
+.wss-weight output {
+	min-height: 3em;
+	padding-block: .5rem;
+}
+.wss-weight-result strong {
+	font-size: 1.15em;
+}
+.wss-weight [hidden] {
+	display: none;
+}
+.wss-weight :focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
