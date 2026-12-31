@@ -17,7 +17,7 @@ This repository contains public Free/Lite source code only. Commercial Pro editi
 | WSS Bookings Schedule Lite | Front-end availability schedule for WooCommerce Bookings | [`plugins/bookings-schedule-free`](plugins/bookings-schedule-free) | https://website-support.ru/plugins/wss-bookings-schedule/ |
 | WSS Yandex Calendar for WooCommerce Bookings | Booking-to-calendar synchronization integration | [`plugins/yandex-calendar-sync-free`](plugins/yandex-calendar-sync-free) | https://website-support.ru/plugins/yandex-calendar-for-woocommerce-bookings/ |
 | WSS WooCommerce Bookings | Custom booking functionality for WooCommerce | [`plugins/wss-woocommerce-bookings`](plugins/wss-woocommerce-bookings) | https://website-support.ru/plugins/wss-woocommerce-bookings/ |
-| WSS Woo Catalog Loader | Infinite Scroll, Load More and AJAX pagination for classic WooCommerce product archives | [`plugins/wss-woo-catalog-loader`](plugins/wss-woo-catalog-loader) | https://website-support.ru/plugins/ |
+| WSS Woo Catalog Loader | Infinite Scroll, Load More and AJAX pagination for classic WooCommerce product archives | [`plugins/wss-woo-catalog-loader`](plugins/wss-woo-catalog-loader) | https://website-support.ru/plugins/wss-woo-catalog-loader/ |
 
 ## See the plugins in action
 
@@ -29,7 +29,7 @@ The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.
 | [WSS Bookings](https://demo.tuluzov.com/bookings/) | Tour availability, ticket types and the WooCommerce booking journey | Interactive product flow |
 | [Bookings Schedule](https://demo.tuluzov.com/schedule/) | Availability overview and links to bookable products | Interactive schedule |
 | [Order Status Colors](https://demo.tuluzov.com/order-status-colors/) | Status highlighting in a fictional order queue | Safe admin-style preview |
-| [Yandex Calendar Sync](https://demo.tuluzov.com/calendar-sync/) | One-way WooCommerce Bookings → Yandex Calendar workflow | Read-only integration walkthrough |
+| [Yandex Calendar Sync](https://demo.tuluzov.com/calendar-sync/) | Create, reschedule and cancel a sample calendar event | Interactive CalDAV sandbox |
 | [Catalog Loader](https://demo.tuluzov.com/catalog-loader/) | Infinite scroll, Load More and AJAX pagination | Interactive WooCommerce catalog |
 
 **Compatibility note:** Yandex Calendar Sync integrates with the *official WooCommerce Bookings extension*. The interactive tour booking demo uses the separate *WSS WooCommerce Bookings* plugin. Tour bookings on the demo site should not be interpreted as live Yandex Calendar synchronization.
@@ -52,7 +52,7 @@ Typical stack: **PHP, WordPress, WooCommerce, MySQL, JavaScript, AJAX, REST API,
 
 ## Installation
 
-Use the plugin-specific ZIP packages from `releases/.../free/` or download the relevant plugin from its product page on website-support.ru.
+Find the plugin in [manifest.json](manifest.json) and download the archive listed in its `zip_path`, or use the download button on its product page. Older packages remain available for rollback. The unversioned Catalog Loader ZIP mirrors its current versioned download.
 
 **Do not install the whole repository ZIP as a single WordPress plugin.**
 

@@ -24,11 +24,7 @@ class WSS_BS_Shortcode {
             WSS_BS_VERSION,
             true
         );
-        wp_add_inline_script(
-            'wss-bookings-schedule',
-            wss_bs_get_frontend_inline_script(),
-            'after'
-        );
+        wp_add_inline_script( 'wss-bookings-schedule', wss_bs_get_frontend_inline_script(), 'after' );
 
         if ( isset( $_GET['wss_booking_date'] ) || isset( $_GET['wss_booking_time'] ) || isset( $_GET['wss_booking_start'] ) ) {
             wp_enqueue_script( 'wss-bookings-schedule' );
