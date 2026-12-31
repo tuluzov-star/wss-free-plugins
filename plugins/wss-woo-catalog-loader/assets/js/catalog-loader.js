@@ -80,6 +80,7 @@
 
   const getNext = (root = document) => one(cfg.nextSelector, root)?.href || null;
   let nextUrl = getNext();
+  const shownPages = new Set([originalUrl]);
 
   function cacheKey(url) {
     return `wss-wcl:${url}`;
@@ -209,6 +210,12 @@
     const sourceItems = all(cfg.productSelector, source);
     if (!sourceItems.length) throw new Error('No products found');
 
+    // A redirect to a page already displayed can keep Infinite Scroll in a loop.
+    const following = getNext(doc);
+    if (shownPages.has(url) || following === url || shownPages.has(following)) {
+      throw new Error('Repeated catalog page');
+    }
+
     // Never add service markers to the product grid: grid/flex layouts and
     // :nth-child rules may treat them as product cards and distort the row.
     const importedItems = sourceItems.map((node) => document.importNode(node, true));
@@ -216,7 +223,8 @@
     products.append(...importedItems);
     extendResultCounts(previousSize, importedItems.length);
 
-    nextUrl = getNext(doc);
+    shownPages.add(url);
+    nextUrl = following;
     dispatch('loaded', { url, items: importedItems, nextUrl, replace: false });
   }
 
@@ -232,6 +240,7 @@
 
     try {
       let html = cacheGet(url);
+      const fromCache = Boolean(html);
 
       if (!html) {
         const response = await fetch(url, {
@@ -242,10 +251,23 @@
 
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         html = await response.text();
-        cacheSet(url, html);
       }
 
-      appendPage(parse(html), url);
+      try {
+        appendPage(parse(html), url);
+      } catch (error) {
+        // Older versions may have cached an incomplete 200 response.
+        if (fromCache) {
+          try {
+            sessionStorage.removeItem(cacheKey(url));
+          } catch (storageError) {
+            // Access to session storage can change between calls.
+          }
+        }
+        throw error;
+      }
+
+      if (!fromCache) cacheSet(url, html);
       if (automatic) autoLoaded++;
 
       setBusy(false, '');
@@ -312,6 +334,8 @@
         });
       }
 
+      shownPages.clear();
+      shownPages.add(url);
       nextUrl = getNext(doc);
       autoLoaded = 0;
 

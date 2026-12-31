@@ -4,7 +4,7 @@ Tags: woocommerce, infinite scroll, load more, ajax pagination, products
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,9 @@ Yes, for classic WooCommerce archives. Product container, product item, paginati
 Version 1.1 does not modify Product Collection Blocks. WooCommerce's native block pagination remains active. A dedicated block adapter is planned separately so block interactivity is not emulated unreliably.
 
 == Changelog ==
+
+= 1.1.4 =
+* Retry can fetch fresh products after an incomplete page or an invalid session cache entry. Repeated pagination links no longer append the same page in a loop.
 
 = 1.1.3 =
 

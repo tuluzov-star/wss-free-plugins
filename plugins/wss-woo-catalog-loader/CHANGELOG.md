@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4
+
+- Cache only pages successfully appended to the grid. Discard incomplete entries from older sessions so that Retry can request fresh HTML.
+- Stop circular pagination before adding duplicate cards. Reset the set of displayed URLs when AJAX pagination replaces the grid.
+
 ## 1.1.3
 
 - Keep the WooCommerce result range in sync when Load More or Infinite Scroll appends products. Preserve the starting offset, total, translated text, inline markup and live region.

@@ -3,7 +3,7 @@
  * Plugin Name: WSS Order Status Colors for WooCommerce
  * Plugin URI: https://website-support.ru/plugins/order-status-colors-for-woocommerce/
  * Description: Цветовое выделение заказов WooCommerce в админке в зависимости от статуса заказа.
- * Version: 1.1.9
+ * Version: 1.1.10
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/order-status-colors-for-woocommerce/
@@ -25,7 +25,7 @@ WSS_Plugin_I18n_202609::register(__FILE__, 'wss-order-status-colors');
 require_once __DIR__ . '/includes/class-wss-update-cache-control.php';
 WSS_Update_Cache_Control_20260915::register( 'wss_osc_free_update_info' );
 
-define( 'WSS_OSC_VERSION', '1.1.9' );
+define( 'WSS_OSC_VERSION', '1.1.10' );
 define( 'WSS_OSC_FILE', __FILE__ );
 define( 'WSS_OSC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSS_OSC_URL', plugin_dir_url( __FILE__ ) );
@@ -122,7 +122,8 @@ final class WSS_Order_Status_Colors {
 			? wp_unslash( $_POST['wss_osc_colors'] )
 			: array();
 
-		$colors = array();
+		// Temporarily unavailable statuses (e.g. disabled Pro statuses) are absent from this form.
+		$colors = is_array( get_option( self::OPTION_COLORS ) ) ? $this->get_colors() : array();
 		foreach ( $submitted as $status_key => $row ) {
 			$status_key = $this->normalize_status_key( (string) $status_key );
 			if ( ! $status_key || ! is_array( $row ) ) {
@@ -134,6 +135,7 @@ final class WSS_Order_Status_Colors {
 			$enabled    = ! empty( $row['enabled'] );
 
 			if ( ! $enabled || ! $background || ! $text ) {
+				unset( $colors[ $status_key ] );
 				continue;
 			}
 
@@ -380,7 +382,7 @@ final class WSS_Order_Status_Colors {
 				'background' => '#ffffff',
 				'text'       => '#1d2327',
 			);
-			$enabled    = isset( $colors[ $status_key ] ) || isset( $defaults[ $status_key ] );
+			$enabled    = isset( $colors[ $status_key ] );
 			$background = sanitize_hex_color( $row['background'] ?? '' ) ?: '#ffffff';
 			$text       = sanitize_hex_color( $row['text'] ?? '' ) ?: '#1d2327';
 
