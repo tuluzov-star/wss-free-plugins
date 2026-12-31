@@ -1,0 +1,108 @@
+name: WordPress.org candidate (WSS Weight Products)
+
+on:
+  workflow_dispatch:
+    inputs:
+      contributor:
+        description: Confirmed WordPress.org username. Leave blank for a preview only.
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/wporg.yml'
+      - 'tools/wporg/**'
+      - 'plugins/wss-weight-products/**'
+      - 'releases/wss-weight-products/free/**'
+      - 'manifest.json'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: wporg_test
+          MARIADB_USER: wporg_test
+          MARIADB_PASSWORD: fixture-only
+          MARIADB_ROOT_PASSWORD: fixture-root-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, curl, mbstring, zip, intl, dom, sodium, gd
+          tools: wp-cli
+          coverage: none
+      - name: Build and verify the original distribution and directory candidate
+        env:
+          CONTRIBUTOR: ${{ inputs.contributor }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/wporg/test.py
+          args=()
+          if [[ -n "$CONTRIBUTOR" ]]; then
+            args+=("--contributor=$CONTRIBUTOR")
+          else
+            echo "## Preview only. A WordPress.org contributor is still required." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          python3 -B tools/wporg/build.py --out dist/wporg "${args[@]}"
+          (cd dist/wporg && sha256sum --check ./*.zip.sha256)
+          archive=(dist/wporg/*.zip)
+          [[ "${#archive[@]}" -eq 1 ]]
+          echo "ORG_ZIP=$PWD/${archive[0]}" >> "$GITHUB_ENV"
+          unzip -q "${archive[0]}" -d "$RUNNER_TEMP/extracted"
+          find "$RUNNER_TEMP/extracted" -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
+          node --check "$RUNNER_TEMP/extracted/wss-weight-products/assets/weight.js"
+          git diff --exit-code -- plugins releases manifest.json
+      - name: Install disposable WordPress and WooCommerce
+        env:
+          DB_PORT: ${{ job.services.mariadb.ports[3306] }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/wporg-test"
+          mkdir -p "$root"
+          cli=(wp --path="$root")
+          "${cli[@]}" core download --version=7.2
+          "${cli[@]}" config create --dbname=wporg_test --dbuser=wporg_test --dbpass=fixture-only --dbhost="127.0.0.1:$DB_PORT" --skip-check
+          "${cli[@]}" config set WSS_ORG_CI true --raw
+          "${cli[@]}" core install --url=http://wss-test.test --title="Directory tests" --admin_user=fixture --admin_password=fixture-only-ci --admin_email=admin@example.invalid --skip-email
+          "${cli[@]}" plugin install woocommerce --version=11.4.2 --activate
+          "${cli[@]}" plugin is-active woocommerce
+          unzip -q "$ORG_ZIP" -d "$root/wp-content/plugins/"
+          "${cli[@]}" plugin activate wss-weight-products
+          "${cli[@]}" plugin is-active wss-weight-products
+          diff -qr "$RUNNER_TEMP/extracted/wss-weight-products" "$root/wp-content/plugins/wss-weight-products"
+          echo "WP_PATH=$root" >> "$GITHUB_ENV"
+      - name: Check the installed candidate with WooCommerce
+        run: |
+          set -euo pipefail
+          wp --path="$WP_PATH" --user=1 eval-file tools/wporg/smoke.php | tee dist/wporg/smoke.log
+          grep -Fxq 'WSS_WPORG_PASS' dist/wporg/smoke.log
+      - name: Plugin Check for new submissions
+        run: |
+          set -euo pipefail
+          wp --path="$WP_PATH" plugin install plugin-check --version=2.2.0 --activate
+          wp --path="$WP_PATH" --user=1 --no-color --require="$WP_PATH/wp-content/plugins/plugin-check/cli.php" \
+            plugin check wss-weight-products --mode=new --categories=plugin_repo \
+            --format=strict-json --fields=file,line,type,code,message | tee dist/wporg/plugin-check.txt
+          python3 -B tools/wporg/check.py "$ORG_ZIP" dist/wporg/plugin-check.txt
+      - name: Keep build and review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wporg-candidate-${{ github.run_id }}
+          path: dist/wporg/
+          retention-days: 7
+          if-no-files-found: warn
