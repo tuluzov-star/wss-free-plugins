@@ -79,7 +79,10 @@ jobs:
           "${cli[@]}" config set WSS_ORG_CI true --raw
           "${cli[@]}" core install --url=http://wss-test.test --title="Directory tests" --admin_user=fixture --admin_password=fixture-only-ci --admin_email=admin@example.invalid --skip-email
           "${cli[@]}" plugin install woocommerce --version=11.4.2 --activate
-          "${cli[@]}" plugin install "$ORG_ZIP" --activate
+          "${cli[@]}" plugin is-active woocommerce
+          unzip -q "$ORG_ZIP" -d "$root/wp-content/plugins/"
+          "${cli[@]}" plugin activate wss-weight-products
+          "${cli[@]}" plugin is-active wss-weight-products
           diff -qr "$RUNNER_TEMP/extracted/wss-weight-products" "$root/wp-content/plugins/wss-weight-products"
           echo "WP_PATH=$root" >> "$GITHUB_ENV"
       - name: Check the installed candidate with WooCommerce
