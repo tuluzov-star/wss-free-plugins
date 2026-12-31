@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       contributor:
-        description: Confirmed WordPress.org username. Leave blank for a preview only.
+        description: Confirmed WordPress.org username. Leave blank on manual dispatch for a preview.
         required: false
         type: string
   pull_request:
@@ -47,7 +47,7 @@ jobs:
           coverage: none
       - name: Build and verify the original distribution and directory candidate
         env:
-          CONTRIBUTOR: ${{ inputs.contributor }}
+          CONTRIBUTOR: ${{ github.event_name == 'pull_request' && 'tuluzov' || inputs.contributor }}
         run: |
           set -euo pipefail
           python3 -B tools/wporg/test.py
@@ -61,6 +61,10 @@ jobs:
           (cd dist/wporg && sha256sum --check ./*.zip.sha256)
           archive=(dist/wporg/*.zip)
           [[ "${#archive[@]}" -eq 1 ]]
+          if [[ "$CONTRIBUTOR" == tuluzov ]]; then
+            echo "49fa0b6b5dccebba152105247318723b2915e90469362dfecdc84ccb76df28a5  ${archive[0]}" | sha256sum --check
+            unzip -p "${archive[0]}" wss-weight-products/readme.txt | grep -Fx 'Contributors: tuluzov'
+          fi
           echo "ORG_ZIP=$PWD/${archive[0]}" >> "$GITHUB_ENV"
           unzip -q "${archive[0]}" -d "$RUNNER_TEMP/extracted"
           find "$RUNNER_TEMP/extracted" -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
