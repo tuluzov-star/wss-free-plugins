@@ -101,6 +101,13 @@ final class Weight {
 		$weight = $data['weight'] ?? '';
 		$value  = $data['_measurement_needed'] ?? ( is_array( $weight ) ? ( $weight['value'] ?? '' ) : $weight );
 		$unit   = $data['_measurement_needed_unit'] ?? ( $weight['unit'] ?? 'kg' );
+
+		// Recover the writer's exact decimal only if its paired float and unit agree.
+		if ( is_float( $value ) && 'kg' === $unit && is_array( $weight )
+			&& 'kg' === ( $weight['unit'] ?? null ) && is_string( $weight['value'] ?? null )
+			&& self::mg( $weight['value'] ) > 0 && (float) $weight['value'] === $value ) {
+			$value = $weight['value'];
+		}
 		$mg     = self::mg( $value );
 		return match ( $unit ) {
 			'kg' => self::kg( $mg ),

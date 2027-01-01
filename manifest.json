@@ -76,9 +76,9 @@
     },
     "wss_catalog_audit_free": {
       "name": "WSS Catalog Audit Free",
-      "version": "0.150.0",
+      "version": "0.152.0",
       "source_path": "plugins/wss-catalog-audit",
-      "zip_path": "releases/catalog-audit/free/wss-catalog-audit-free-0.150.0.zip",
+      "zip_path": "releases/catalog-audit/free/wss-catalog-audit-free-0.152.0.zip",
       "homepage": "https://website-support.ru/plugins/wss-catalog-audit/",
       "package_dir": "wss-catalog-audit",
       "type": "free",
@@ -86,9 +86,9 @@
     },
     "wss_weight_products_free": {
       "name": "WSS Weight Products",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source_path": "plugins/wss-weight-products",
-      "zip_path": "releases/wss-weight-products/free/wss-weight-products-1.0.0.zip",
+      "zip_path": "releases/wss-weight-products/free/wss-weight-products-1.0.1.zip",
       "homepage": "https://website-support.ru/plugins/wss-weight-products/",
       "package_dir": "wss-weight-products",
       "type": "free",

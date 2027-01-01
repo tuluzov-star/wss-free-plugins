@@ -91,9 +91,13 @@ final class Audit {
              AND parent.post_type='product' AND parent.post_status='publish')))";
     }
 
-    public static function worker( string $expected, string $job, int $owner, string $error = '' ): array {
-        return self::locked( static function () use ( $expected, $job, $owner, $error ) {
+    public static function worker( string $expected, string $job, int $owner, string $error = '', ?array $observed = null ): array {
+        return self::locked( static function () use ( $expected, $job, $owner, $error, $observed ) {
             $s = self::state();
+            // The watchdog may be looking at a previous step of the same job.
+            if ( null !== $observed && ( $s !== $observed || time() - ( $s['updated'] ?? $s['started'] ) <= 900 ) ) {
+                return $s;
+            }
             $current = $s['job'] ?? '';
             if ( ! $expected || in_array( $s['phase'], [ 'idle','done' ], true ) ||
                 ( $job ? ( $current || $s['token'] !== $expected || ! empty( $s['seo']['live'] ) ) : $current !== $expected ) ) {
@@ -317,6 +321,9 @@ final class Audit {
                     $s['cursor'] = $id;
                     ++$s['seen'];
                     ++$s['reused'];
+                    if ( Batch::low() || microtime( true ) - $started > 1.5 ) {
+                        break;
+                    }
                     continue;
                 }
             }

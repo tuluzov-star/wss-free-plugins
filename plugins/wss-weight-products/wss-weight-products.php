@@ -3,7 +3,7 @@
  * Plugin Name: WSS Weight Products
  * Plugin URI: https://website-support.ru/plugins/wss-weight-products/
  * Description: Sell products by weight in WooCommerce. Choose kilograms per item and keep quantities in pieces.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: WSS
  * Author URI: https://website-support.ru/
  * Update URI: https://website-support.ru/plugins/wss-weight-products/
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WSS_WEIGHT_PRODUCTS_VERSION', '1.0.0' );
+define( 'WSS_WEIGHT_PRODUCTS_VERSION', '1.0.1' );
 define( 'WSS_WEIGHT_PRODUCTS_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-wss-free-updater.php';

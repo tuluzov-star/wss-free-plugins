@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WSS Catalog Audit Free
  * Description: Аудит каталога WooCommerce, отчёты, история и фоновые проверки.
- * Version: 0.150.0
+ * Version: 0.152.0
  * Requires at least: 6.5
  * Requires PHP: 8.2
  * Requires Plugins: woocommerce
@@ -17,7 +17,7 @@ namespace WSS\CatalogAudit;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '0.150.0';
+const VERSION = '0.152.0';
 const FILE = __FILE__;
 const PRO = false;
 

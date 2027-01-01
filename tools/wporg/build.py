@@ -11,9 +11,9 @@ import re
 import zipfile
 
 SLUG = "wss-weight-products"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 RELEASE = f"releases/{SLUG}/free/{SLUG}-{VERSION}.zip"
-FREE_SHA256 = "7fac60980ce929176d7f3d6f2512a0c29efd57318fb5f6a81a2acb2571d83693"
+FREE_SHA256 = "548fd24418b81922a76dc79ef7f8844a7f8dde426809d13e77e2220eb61a1c83"
 MAIN = SLUG + ".php"
 FILES = {
     MAIN, "readme.txt", "assets/weight.js", "assets/weight.css",
