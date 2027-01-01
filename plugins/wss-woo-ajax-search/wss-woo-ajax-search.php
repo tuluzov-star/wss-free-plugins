@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WSS Woo AJAX Search
  * Description: Independent WooCommerce & WordPress live search with relevance, suggestions, profiles and analytics.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Plugin URI: https://website-support.ru/plugins/wss-woo-ajax-search/
  * Update URI: https://website-support.ru/plugins/wss-woo-ajax-search/
  * Domain Path: /languages
@@ -18,7 +18,7 @@
 
 defined('ABSPATH') || exit;
 
-define( 'WSS_WAS_VERSION', '1.1.1' );
+define( 'WSS_WAS_VERSION', '1.1.2' );
 define( 'WSS_WAS_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-wss-free-updater.php';

@@ -68,11 +68,13 @@ final class WSS_Search_Engine {
         $needle = self::normalize($needle);
         $title = self::normalize($title);
         $s = 0;
-        if ($sku !== '' && self::normalize($sku) === $needle) $s += (int)$adv['rank_sku'];
+        $normalized_sku = self::normalize($sku);
+        $exact_sku = $sku !== '' && $normalized_sku === $needle;
+        if ($exact_sku) $s += (int)$adv['rank_sku'];
         if ($title === $needle) $s += (int)$adv['rank_exact'];
         elseif (str_starts_with($title,$needle)) $s += (int)$adv['rank_prefix'];
         elseif (str_contains($title,$needle)) $s += (int)$adv['rank_title'];
-        if ($sku !== '' && self::normalize($sku) !== $needle && str_contains(self::normalize($sku),$needle)) $s += 35;
+        if ($sku !== '' && !$exact_sku && str_contains($normalized_sku,$needle)) $s += 35;
         foreach ($cats as $category) if (str_contains(self::normalize((string)$category),$needle)) { $s += (int)$adv['rank_category']; break; }
         if ($excerpt !== '' && str_contains(self::normalize($excerpt),$needle)) $s += (int)$adv['rank_excerpt'];
         if ($content !== '' && str_contains(self::normalize($content),$needle)) $s += (int)$adv['rank_content'];
@@ -81,7 +83,7 @@ final class WSS_Search_Engine {
         // Keep it in the results, but prefer products whose own name is Y.
         // Do not penalize an exact title or SKU match or unrelated queries.
         $context_penalty = max(0, min(60, (int)($adv['rank_accessory_context_penalty'] ?? 25)));
-        if ($context_penalty > 0 && $needle !== '' && $title !== $needle &&
+        if (!$exact_sku && $context_penalty > 0 && $needle !== '' && $title !== $needle &&
             str_contains($title, $needle) &&
             preg_match('/(?:^|[^\p{L}\p{N}])(?:для|for)\s+'.preg_quote($needle, '/').'(?=$|[^\p{L}\p{N}])/u', $title)) {
             $s -= $context_penalty;

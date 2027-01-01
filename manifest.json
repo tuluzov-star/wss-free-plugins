@@ -66,9 +66,9 @@
     },
     "wss_woo_ajax_search_free": {
       "name": "WSS Woo AJAX Search",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "source_path": "plugins/wss-woo-ajax-search",
-      "zip_path": "releases/wss-woo-ajax-search/free/wss-woo-ajax-search-1.1.1.zip",
+      "zip_path": "releases/wss-woo-ajax-search/free/wss-woo-ajax-search-1.1.2.zip",
       "homepage": "https://website-support.ru/plugins/wss-woo-ajax-search/",
       "package_dir": "wss-woo-ajax-search",
       "type": "free",

@@ -3,7 +3,7 @@
 defined('ABSPATH') || exit;
 
 final class WSS_Woo_Ajax_Search {
-    public const VERSION = '1.1.1';
+    public const VERSION = '1.1.2';
     public const OPTION = 'wss_woo_search_settings';
     public const REST_NAMESPACE = 'wss-woo-search/v1';
     public const REST_PATH = '/products'; // Original endpoint retained for existing installations.
