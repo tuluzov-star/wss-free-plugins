@@ -62,7 +62,7 @@ jobs:
           archive=(dist/wporg/*.zip)
           [[ "${#archive[@]}" -eq 1 ]]
           if [[ "$CONTRIBUTOR" == tuluzov ]]; then
-            echo "49fa0b6b5dccebba152105247318723b2915e90469362dfecdc84ccb76df28a5  ${archive[0]}" | sha256sum --check
+            echo "888583fef0a2e43554a7b247154dec2a057f3e7666c7801077aecd7318578beb  ${archive[0]}" | sha256sum --check
             unzip -p "${archive[0]}" wss-weight-products/readme.txt | grep -Fx 'Contributors: tuluzov'
           fi
           echo "ORG_ZIP=$PWD/${archive[0]}" >> "$GITHUB_ENV"

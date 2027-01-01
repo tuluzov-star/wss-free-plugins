@@ -11,7 +11,7 @@ function wss_org_assert( $value, string $test ): void {
 
 wss_org_assert( defined( 'WSS_ORG_CI' ) && WSS_ORG_CI && 'http://wss-test.test' === home_url()
 	&& site_url() === home_url() && ! is_multisite() && 1 === get_current_user_id(), 'disposable site' );
-wss_org_assert( defined( 'WSS_WEIGHT_PRODUCTS_VERSION' ) && '1.0.0' === WSS_WEIGHT_PRODUCTS_VERSION && defined( 'WC_VERSION' ), 'plugin and WooCommerce active' );
+wss_org_assert( defined( 'WSS_WEIGHT_PRODUCTS_VERSION' ) && '1.0.1' === WSS_WEIGHT_PRODUCTS_VERSION && defined( 'WC_VERSION' ), 'plugin and WooCommerce active' );
 wss_org_assert( ! class_exists( 'WSS_WEIGHT_PRODUCTS_Updater', false ) && ! class_exists( 'WSS_Update_State_Sanitizer_20260915', false )
 	&& ! has_filter( 'update_plugins_website-support.ru' ), 'custom updater absent' );
 $plugin = get_file_data( WSS_WEIGHT_PRODUCTS_FILE, array( 'uri' => 'Update URI', 'dependency' => 'Requires Plugins' ) );
