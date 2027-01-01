@@ -24,7 +24,7 @@ This repository contains public Free/Lite source code only. Commercial Pro editi
 
 ## See the plugins in action
 
-The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) presents nine focused examples. The demos use fictional/sample data and are not a live customer store.
+The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.com/) offers twelve interactive examples. The first nine below cover the plugins in this repository. The demos use fictional/sample data and are not a live customer store.
 
 | Demo | What to explore | Mode |
 | --- | --- | --- |
@@ -37,6 +37,20 @@ The English-language [WordPress and WooCommerce demo site](https://demo.tuluzov.
 | [WSS Woo AJAX Search](https://demo.tuluzov.com/woo-ajax-search/) | Try product suggestions and SKU matching | Live catalog search |
 | [WSS Catalog Audit](https://demo.tuluzov.com/catalog-audit/) | Inspect a report for 100 fictional products | Read-only sample |
 | [WSS Weight Products](https://demo.tuluzov.com/weight-products/) | Adjust kilograms per pack and the number of packs | Interactive calculator |
+
+### More integration demos
+
+These examples use sample data. The commercial integrations are not distributed in this Free repository.
+
+- [1C Exchange](https://demo.tuluzov.com/1c-exchange/) — compare a price-only update with a stock-only update on four products.
+- [iiko menu preview](https://demo.tuluzov.com/iiko-menu/) — distinguish a missing price from a free item and check a dish listed in two groups.
+- [Store analytics](https://demo.tuluzov.com/store-analytics/) — trace the difference between orders, payments and partial refunds.
+
+### Three checks you can reproduce
+
+1. **Search** — enter `Pocket`, then `wss-catalog-demo-pocket-compass`. The full SKU identifies Pocket Compass. The second search form demonstrates Pro, which is not included in the Free package.
+2. **Catalog audit** — open the four products missing an SKU. Check which code belongs to the linen throw before assigning it.
+3. **Weight pricing** — at £24 per kilogram, three 350 g portions cost £25.20 before taxes and discounts. Change each portion to 500 g to get £36.
 
 **Compatibility note:** Yandex Calendar Sync integrates with the *official WooCommerce Bookings extension*. The interactive tour booking demo uses the separate *WSS WooCommerce Bookings* plugin. Tour bookings on the demo site should not be interpreted as live Yandex Calendar synchronization.
 
