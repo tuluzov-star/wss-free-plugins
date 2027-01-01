@@ -3,7 +3,7 @@ Tags: woocommerce, weight, price per kg, inventory
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ The plugin stores product settings, cart selections and order item metadata for 
 Pause sales of weighted products, reconcile outstanding orders and record the current inventory. Disable the plugin, restore the previous inventory units and pricing, and review sessions and caches before reopening. Check that prices per kilogram cannot be charged as prices per piece.
 
 == Changelog ==
+
+= 1.0.1 =
+* Reject fractional pack counts and preserve small legacy weights on reorder.
 
 = 1.0.0 =
 * Initial release with per-kilogram pricing, weight selection, server-side validation, shipping weight and optional inventory in grams.
