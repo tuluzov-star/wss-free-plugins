@@ -137,7 +137,7 @@ final class Background {
         }
         if ( ! as_has_scheduled_action( self::JOB, [ $s['job'], $s['token'] ], self::GROUP ) ) {
             if ( time() - ( $s['updated'] ?? $s['started'] ) > 900 ) {
-                Audit::worker( $s['job'], '', 0, 'Нет прогресса более 15 минут. Проверьте очередь и продолжите с сохранённого шага.' );
+                Audit::worker( $s['job'], '', 0, 'Нет прогресса более 15 минут. Проверьте очередь и продолжите с сохранённого шага.', $s );
                 return;
             }
             self::enqueue( $s, 5 );

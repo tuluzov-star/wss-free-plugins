@@ -165,7 +165,7 @@ final class Cart {
 	}
 
 	public static function validate_update( $passed, $key, $line, $quantity ) {
-		return $passed && ( 0 === (int) $quantity || self::notice( self::line_error( $line, $key, $quantity ) ) );
+		return $passed && ( ( is_numeric( $quantity ) && 0.0 === (float) $quantity ) || self::notice( self::line_error( $line, $key, $quantity ) ) );
 	}
 
 	public static function check(): void {

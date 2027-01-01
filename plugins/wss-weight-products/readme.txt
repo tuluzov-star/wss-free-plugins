@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,9 @@ Pause new weight purchases, settle outstanding orders and record the current inv
 4. Проверьте стоимость и доставку. При цене 24 за кг три порции по 0,35 кг дают 1,05 кг и сумму 25,20 до налогов и скидок. Для отката приостановите продажи, завершите открытые заказы, отключите модуль и восстановите прежние единицы учёта. Данные заказов сохраняются.
 
 == Changelog ==
+
+= 1.0.1 =
+* Reject fractional pack counts on cart updates. Preserve exact small weights when reordering legacy items.
 
 = 1.0.0 =
 * Initial release with per-kilogram pricing, English and Russian product forms, Store API cart support, HPOS order metadata and optional gram-based inventory.
