@@ -129,7 +129,8 @@
     const onInput = () => {
       cancel(); clear.hidden = !input.value;
       const term = input.value.trim();
-      if (length(term) < min) { reset();close();return; }
+      reset(); close();
+      if (length(term) < min) return;
       const token = sequence;
       timer = window.setTimeout(() => search(term, token), delay);
     };
